@@ -8,8 +8,16 @@ et générées localement pour illustrer le fonctionnement de la plateforme.
 
 from __future__ import annotations
 
+import csv
+import html as _html
+import json
 import random
-from datetime import date, timedelta
+import re
+import time
+import unicodedata
+import urllib.request
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
@@ -24,8 +32,9 @@ VERT_MOYEN = "#4F8F6D"
 VERT_CLAIR = "#8DBBA3"
 MENTHE = "#DCECE4"
 GRIS_FOND = "#F5F5F7"
-GRIS_TEXTE = "#737B88"
-ENCRE = "#202A25"
+GRIS_TEXTE = "#6E6E73"
+ENCRE = "#1D1D1F"
+ACCENT = "#0A7B4F"
 OR = "#B8860B"
 SCORE_COLORS = [VERT_FONCE, VERT, VERT_MOYEN, VERT_CLAIR, MENTHE]
 
@@ -38,67 +47,144 @@ st.set_page_config(
 
 CSS = f"""
 <style>
-html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select,
-[data-testid="stSidebar"], [data-testid="stMetricValue"], [data-testid="stMetricLabel"] {{
-    font-family: 'Space Grotesk', 'Segoe UI', sans-serif !important;
-}}
-h1, h2, h3, h4 {{ color: {VERT_FONCE} !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 600 !important; }}
-[data-testid="stSidebar"] {{ background: {GRIS_FOND}; border-right: 1px solid #E6E8EB; }}
-[data-testid="stSidebar"] [role="radiogroup"] label {{ padding: 8px 10px; border-radius: 6px; margin-bottom: 2px; width: 100%; }}
-[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] {{ background: {MENTHE}; font-weight: 600; color: {VERT_FONCE}; }}
+:root {{ --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif; }}
+html, body, [class*="css"], .stMarkdown, button, input, textarea, select, [data-testid="stSidebar"] {{
+    font-family: var(--font) !important; -webkit-font-smoothing: antialiased; }}
+.stApp {{ background: #F5F5F7; }}
+.block-container {{ padding-top: 3.2rem; max-width: 1280px; }}
+h1, h2, h3, h4 {{ color: {ENCRE} !important; font-family: var(--font) !important; font-weight: 700 !important; letter-spacing: -0.022em; }}
+h2 {{ font-size: 2.3rem !important; }}
+p, li {{ color: {ENCRE}; }}
+/* Barre latérale translucide */
+[data-testid="stSidebar"] {{ background: rgba(255,255,255,.72); backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); border-right: 1px solid rgba(0,0,0,.06); }}
+[data-testid="stSidebar"] [role="radiogroup"] label {{ padding: 8px 12px; border-radius: 10px; margin-bottom: 2px; width: 100%; transition: background .15s; }}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: rgba(0,0,0,.04); }}
+[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] {{ background: #E8E8ED; font-weight: 600; }}
 [data-testid="stSidebar"] [role="radiogroup"] label > div > div:first-child:not([data-testid="stMarkdownContainer"]) {{ display: none !important; }}
-.stButton > button[kind="primary"], .stDownloadButton > button, .stFormSubmitButton > button {{
-    background: {VERT_FONCE}; border: none; color: white; border-radius: 6px; }}
-.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button:hover {{ background: {VERT}; color: white; }}
-.stButton > button[kind="secondary"] {{ border: 1px solid {VERT}; color: {VERT_FONCE}; border-radius: 6px; }}
-div[data-testid="stMetric"] {{ background: {GRIS_FOND}; border-radius: 8px; padding: 14px 18px; }}
-div[data-testid="stMetricValue"] {{ color: {VERT_FONCE}; font-weight: 600; }}
-.cl-topbar {{ background: {VERT_FONCE}; color: white; border-radius: 10px; padding: 14px 22px;
-    display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }}
-.cl-dots span {{ display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }}
-.cl-topbar .url {{ font-size: 1.02rem; letter-spacing: .2px; }}
-.cl-topbar .user {{ margin-left: auto; font-size: .9rem; opacity: .9; }}
-.cl-eyebrow {{ color: {GRIS_TEXTE}; text-transform: uppercase; letter-spacing: 1.6px; font-size: .78rem; font-weight: 600; margin-bottom: -6px; }}
-.cl-kpi {{ background: {GRIS_FOND}; border-radius: 8px; padding: 16px 18px; height: 100%; }}
-.cl-kpi .v {{ color: {VERT_FONCE}; font-size: 2rem; font-weight: 600; line-height: 1.1; }}
-.cl-kpi .l {{ color: {GRIS_TEXTE}; font-size: .92rem; margin-top: 6px; }}
-.cl-card {{ background: {GRIS_FOND}; border-radius: 10px; padding: 18px 20px; }}
+/* Boutons en pilule */
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {{ border-radius: 980px !important; padding: 6px 20px;
+    font-weight: 500; transition: all .15s; }}
+.stButton > button[kind="primary"], .stDownloadButton > button, .stFormSubmitButton > button {{ background: {VERT_FONCE}; border: none; color: white; }}
+.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button:hover, .stDownloadButton > button:hover {{ background: {ACCENT}; color: white; }}
+.stButton > button[kind="secondary"] {{ background: white; border: 1px solid #D2D2D7; color: {ENCRE}; }}
+.stButton > button[kind="secondary"]:hover {{ border-color: {ACCENT}; color: {ACCENT}; }}
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {{ border-radius: 18px; }}
+div[data-testid="stExpander"] details {{ border-radius: 14px; background: white; border: 1px solid #E5E5EA; }}
+[data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04); }}
+/* Barre de navigation */
+.cl-topbar {{ background: rgba(255,255,255,.8); backdrop-filter: blur(20px); border-radius: 16px; padding: 12px 20px;
+    display: flex; align-items: center; gap: 14px; margin-bottom: 26px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04); }}
+.cl-logo {{ width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, {ACCENT}, {VERT_FONCE});
+    color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }}
+.cl-topbar .url {{ font-size: .95rem; color: {ENCRE}; font-weight: 600; }}
+.cl-topbar .crumb {{ color: {GRIS_TEXTE}; font-weight: 400; }}
+.cl-topbar .user {{ margin-left: auto; font-size: .88rem; color: {GRIS_TEXTE}; display: flex; align-items: center; gap: 10px; }}
+.cl-avatar {{ width: 30px; height: 30px; border-radius: 50%; background: #E8E8ED; color: {ENCRE}; display: flex; align-items: center;
+    justify-content: center; font-size: .78rem; font-weight: 600; }}
+.cl-eyebrow {{ color: {ACCENT}; font-size: .95rem; font-weight: 600; margin-bottom: -4px; letter-spacing: -0.01em; }}
+/* Cartes */
+.cl-kpi {{ background: white; border-radius: 18px; padding: 20px 22px; height: 100%; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.04); }}
+.cl-kpi .v {{ color: {ENCRE}; font-size: 2.1rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }}
+.cl-kpi .l {{ color: {GRIS_TEXTE}; font-size: .9rem; margin-top: 6px; }}
+.cl-card {{ background: white; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
 .cl-card h4 {{ margin: 0 0 2px 0; }}
-.cl-card .sub {{ color: {VERT}; margin-bottom: 12px; }}
-.cl-row {{ display: flex; padding: 5px 0; font-size: .95rem; }}
-.cl-row .k {{ color: {GRIS_TEXTE}; width: 38%; flex-shrink: 0; }}
-.cl-row .ok {{ color: {VERT}; font-weight: 600; }}
-.cl-table {{ width: 100%; border-collapse: collapse; font-size: .96rem; border: none !important; }}
-.cl-table tr, .cl-table th, .cl-table td {{ border-left: none !important; border-right: none !important; border-top: none !important; background: transparent; }}
-.cl-table tr:first-of-type + tr td {{ background: {MENTHE}; }}
-.cl-table th {{ text-align: left; color: {GRIS_TEXTE}; font-weight: 400; padding: 8px 8px; border-bottom: 1px solid #E6E8EB; }}
-.cl-table td {{ padding: 10px 8px; border-bottom: 1px solid #F0F1F3; white-space: nowrap; }}
-.block-container {{ padding-top: 4rem; }}
+.cl-card .sub {{ color: {ACCENT}; margin-bottom: 12px; font-weight: 500; }}
+.cl-row {{ display: flex; padding: 7px 0; font-size: .93rem; border-bottom: 1px solid #F2F2F5; }}
+.cl-row:last-child {{ border-bottom: none; }}
+.cl-row .k {{ color: {GRIS_TEXTE}; width: 36%; flex-shrink: 0; }}
+.cl-row .ok {{ color: {ACCENT}; font-weight: 500; }}
+.cl-table {{ width: 100%; border-collapse: collapse; font-size: .94rem; border: none !important; background: white; border-radius: 18px;
+    overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.04); }}
+.cl-table tr, .cl-table th, .cl-table td {{ border-left: none !important; border-right: none !important; border-top: none !important; }}
+.cl-table th {{ text-align: left; color: {GRIS_TEXTE}; font-weight: 500; font-size: .82rem; padding: 12px 12px; border-bottom: 1px solid #EDEDF0; background: #FBFBFD; }}
+.cl-table td {{ padding: 12px 12px; border-bottom: 1px solid #F2F2F5; white-space: nowrap; }}
 .cl-table td.muted {{ color: {GRIS_TEXTE}; }}
-.cl-bar {{ display: inline-block; height: 12px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }}
-.cl-score {{ color: {VERT_FONCE}; font-weight: 700; }}
-.cl-plan {{ border: 1px solid #E6E8EB; border-radius: 10px; padding: 18px; min-height: 330px; background: white; margin-bottom: 8px; }}
-.cl-plan.current {{ border: 2px solid {VERT_FONCE}; background: {MENTHE}; }}
-.cl-plan .name {{ color: {VERT}; font-weight: 600; font-size: 1.05rem; }}
-.cl-plan .price {{ color: {VERT_FONCE}; font-size: 2rem; font-weight: 700; }}
-.cl-plan .price small {{ font-size: .85rem; color: {GRIS_TEXTE}; font-weight: 400; }}
-.cl-plan .target {{ color: {GRIS_TEXTE}; font-size: .9rem; margin-bottom: 10px; }}
-.cl-plan ul {{ padding-left: 18px; margin: 0; font-size: .92rem; }}
-.cl-badge {{ display: inline-block; background: {MENTHE}; color: {VERT_FONCE}; border-radius: 20px;
-    padding: 2px 10px; font-size: .8rem; font-weight: 600; }}
+.cl-bar {{ display: inline-block; height: 8px; border-radius: 4px; vertical-align: middle; margin-right: 10px; }}
+.cl-score {{ color: {ENCRE}; font-weight: 600; }}
+.cl-plan {{ border-radius: 22px; padding: 24px; min-height: 340px; background: white; margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
+.cl-plan.current {{ box-shadow: 0 0 0 2px {ACCENT}, 0 10px 30px rgba(10,123,79,.12); }}
+.cl-plan .name {{ color: {ACCENT}; font-weight: 600; font-size: 1rem; }}
+.cl-plan .price {{ color: {ENCRE}; font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; }}
+.cl-plan .price small {{ font-size: .85rem; color: {GRIS_TEXTE}; font-weight: 400; letter-spacing: 0; }}
+.cl-plan .target {{ color: {GRIS_TEXTE}; font-size: .9rem; margin-bottom: 12px; }}
+.cl-plan ul {{ padding-left: 18px; margin: 0; font-size: .9rem; line-height: 1.7; }}
+.cl-badge {{ display: inline-block; background: #E8F3EE; color: {ACCENT}; border-radius: 980px; padding: 3px 12px; font-size: .8rem; font-weight: 600; }}
 .cl-badge.gold {{ background: #F6EBCF; color: {OR}; }}
-.cl-lock {{ background: {GRIS_FOND}; border-left: 4px solid {OR}; border-radius: 6px; padding: 16px 18px; }}
+.cl-lock {{ background: white; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
 .cl-note {{ color: {GRIS_TEXTE}; font-size: .85rem; }}
-.cl-hero {{ background: {VERT_FONCE}; color: white; border-radius: 14px; padding: 42px 46px; }}
-.cl-hero h1 {{ color: white !important; font-size: 3rem; margin: 0; }}
-.cl-hero .tag {{ color: {VERT_CLAIR}; font-size: 1.5rem; margin-top: 4px; }}
-.cl-hero p {{ color: {MENTHE}; font-size: 1.1rem; max-width: 640px; }}
-.cl-step {{ display:flex; gap:12px; align-items:flex-start; margin-bottom: 10px; }}
-.cl-step .n {{ background:{VERT}; color:white; border-radius:50%; width:28px; height:28px; display:flex;
-    align-items:center; justify-content:center; font-weight:600; flex-shrink:0; }}
-.cl-feed {{ border-left: 2px solid {MENTHE}; padding-left: 14px; }}
-.cl-feed div {{ margin-bottom: 8px; font-size: .93rem; }}
-.cl-feed .t {{ color: {GRIS_TEXTE}; font-size: .8rem; }}
+.cl-hero {{ text-align: center; padding: 56px 20px 30px 20px; }}
+.cl-hero .kicker {{ color: {ACCENT}; font-weight: 600; font-size: 1.05rem; }}
+.cl-hero h1 {{ font-size: 4.4rem !important; margin: 6px 0 0 0; letter-spacing: -0.04em; line-height: 1.05; }}
+.cl-hero .grad {{ background: linear-gradient(90deg, {VERT_FONCE}, {ACCENT} 60%, {VERT_MOYEN}); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }}
+.cl-hero p {{ color: {GRIS_TEXTE}; font-size: 1.3rem; max-width: 720px; margin: 18px auto 0 auto; line-height: 1.45; }}
+.cl-step {{ display:flex; gap:12px; align-items:flex-start; margin-bottom: 12px; }}
+.cl-step .n {{ background: #E8F3EE; color: {ACCENT}; border-radius:50%; width:28px; height:28px; display:flex;
+    align-items:center; justify-content:center; font-weight:600; flex-shrink:0; font-size: .88rem; }}
+.cl-feed div {{ margin-bottom: 12px; font-size: .92rem; }}
+.cl-feed .t {{ color: {GRIS_TEXTE}; font-size: .78rem; }}
+/* LeadAssistant : bulles façon messagerie */
+.la-head {{ text-align: center; margin: 4px 0 22px 0; }}
+.la-head .ic {{ width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 10px auto; background: linear-gradient(135deg, {ACCENT}, {VERT_FONCE});
+    color: white; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; box-shadow: 0 8px 24px rgba(0,66,37,.25); }}
+.la-head h2 {{ margin: 0 !important; }}
+.la-head .s {{ color: {GRIS_TEXTE}; font-size: 1.05rem; }}
+.la-row {{ display: flex; margin: 6px 0; }}
+.la-row.user {{ justify-content: flex-end; }}
+.la-bubble {{ max-width: 72%; padding: 11px 16px; border-radius: 20px; font-size: 1rem; line-height: 1.45; }}
+.la-row.bot .la-bubble {{ background: #E9E9EB; color: {ENCRE}; border-bottom-left-radius: 6px; }}
+.la-row.user .la-bubble {{ background: {ACCENT}; color: white; border-bottom-right-radius: 6px; }}
+.la-bubble.wide {{ max-width: 100%; width: 100%; background: white !important; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
+.la-bubble.wide .cl-table {{ box-shadow: none; margin-top: 10px; }}
+.la-recap {{ display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin-top: 8px; font-size: .95rem; }}
+.la-recap .k {{ color: {GRIS_TEXTE}; }}
+.la-typing {{ color: {GRIS_TEXTE}; font-size: .85rem; margin: 4px 0 0 6px; }}
+[data-testid="stButtonGroup"] > div {{ flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px; }}
+[data-testid="stButtonGroup"] button {{ border-radius: 980px !important; background: white; }}
+.stButton button p, .stDownloadButton button p, .stFormSubmitButton button p {{ color: inherit !important; }}
+.cl-tablewrap {{ overflow-x: auto; border-radius: 18px; }}
+[data-testid="stChatInput"] {{ border-radius: 24px !important; }}
+/* Page d'accueil */
+.st-key-nav {{ background: #ECECEF; border-radius: 980px; padding: 6px 8px 6px 20px; margin-top: -10px; }}
+.st-key-nav [data-testid="stHorizontalBlock"] {{ gap: 8px; }}
+.st-key-nav button {{ min-height: 36px; padding: 4px 14px; }}
+.st-key-nav [data-testid="stMarkdownContainer"] p, .st-key-nav [data-testid="stMarkdownContainer"] div {{ margin-bottom: 0 !important; }}
+[data-testid="stHeaderActionElements"] {{ display: none !important; }}
+.st-key-nav button[kind="tertiary"] {{ color: {VERT_FONCE}; font-weight: 500; width: 100%; justify-content: flex-end; }}
+.lp-brand, .lp-link {{ position: relative; top: -8px; }}
+.lp-brand {{ display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: {VERT_FONCE}; letter-spacing: -0.02em; }}
+.lp-link {{ color: {VERT_FONCE} !important; text-decoration: none !important; font-weight: 500; font-size: .95rem; display: block; text-align: right; }}
+.lp-link:hover {{ color: {ACCENT} !important; }}
+.lp-hero {{ text-align: center; padding: 48px 10px 10px 10px; }}
+.lp-icon {{ width: 72px; height: 72px; margin: 0 auto 22px auto; border-radius: 20px; background: #E3EFE9; display: flex; align-items: center;
+    justify-content: center; box-shadow: inset 0 -6px 0 rgba(0,66,37,.08), 0 6px 18px rgba(0,66,37,.10); }}
+.lp-icon span {{ color: {VERT_FONCE}; font-size: 2rem; }}
+.lp-hero h1 {{ font-size: 4.6rem !important; line-height: 1.02; letter-spacing: -0.045em; color: {VERT_FONCE} !important; margin: 0; }}
+.lp-hero p {{ color: {GRIS_TEXTE}; font-size: 1.18rem; max-width: 640px; margin: 18px auto 10px auto; line-height: 1.5; }}
+.lp-hero p b {{ color: {VERT_FONCE}; }}
+.lp-small {{ text-align: center; color: {GRIS_TEXTE}; font-size: .82rem; margin-top: 4px; }}
+.lp-section {{ text-align: center; margin: 90px 0 26px 0; }}
+.lp-section h2 {{ color: {VERT_FONCE} !important; font-size: 2.6rem !important; margin: 4px 0 0 0; }}
+.lp-kicker {{ color: {ACCENT}; font-weight: 600; }}
+.lp-sub {{ color: {GRIS_TEXTE}; margin-top: 8px; }}
+.lp-feat, .lp-step {{ background: white; border-radius: 22px; padding: 26px 24px; height: 100%; min-height: 230px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
+.lp-feat .ic {{ width: 44px; height: 44px; border-radius: 12px; background: #E3EFE9; color: {VERT_FONCE}; display: flex; align-items: center;
+    justify-content: center; font-size: 1.3rem; margin-bottom: 14px; }}
+.lp-feat h4, .lp-step h4 {{ margin: 0 0 6px 0; font-size: 1.12rem; color: {VERT_FONCE} !important; }}
+.lp-feat p, .lp-step p {{ color: {GRIS_TEXTE}; font-size: .95rem; line-height: 1.5; margin: 0; }}
+.lp-step {{ min-height: 180px; }}
+.lp-step .n {{ font-size: 2.6rem; font-weight: 700; color: {VERT_CLAIR}; letter-spacing: -0.04em; line-height: 1; margin-bottom: 10px; }}
+.st-key-cta {{ margin-top: 90px; background: linear-gradient(135deg, {VERT_FONCE}, {ACCENT}); border-radius: 28px; padding: 50px 30px 44px 30px; }}
+.lp-cta {{ text-align: center; margin-bottom: 18px; }}
+.st-key-cta button {{ background: white !important; color: {VERT_FONCE} !important; border: none !important; }}
+.st-key-cta .st-key-cta_demo button {{ background: rgba(255,255,255,.12) !important; color: white !important; border: 1px solid rgba(255,255,255,.5) !important; }}
+.lp-cta h2 {{ color: white !important; font-size: 2.6rem !important; margin: 0; }}
+.lp-cta p {{ color: {MENTHE}; font-size: 1.1rem; margin: 10px 0 0 0; }}
+.lp-foot {{ text-align: center; color: {GRIS_TEXTE}; font-size: .8rem; margin: 60px 0 10px 0; }}
+.st-key-wl_card {{ background: white; border-radius: 22px; padding: 26px 26px 18px 26px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
 #MainMenu, footer {{ visibility: hidden; }}
 </style>
 """
@@ -250,6 +336,10 @@ def build_campaign(name: str, icp: dict, n: int, seed: int, enrich: bool, start_
         secteur = rng.choice(icp["secteurs"]) if in_icp else rng.choice(list(SECTEURS))
         ville = rng.choice(icp["villes"]) if rng.random() < 0.7 else rng.choice(VILLES)
         companies.append(make_company(rng, secteur, ville, start_id + i, enrich))
+    if icp.get("fonction"):
+        for c in companies:
+            if rng.random() < 0.7:
+                c["Fonction"] = icp["fonction"]
     # dédoublonnage par nom
     seen, uniques = set(), []
     for c in companies:
@@ -270,9 +360,10 @@ def build_campaign(name: str, icp: dict, n: int, seed: int, enrich: bool, start_
 def init_state(force: bool = False) -> None:
     if "init" in st.session_state and not force:
         return
-    keep_logged = st.session_state.get("logged_in", False)
+    keep_view = st.session_state.get("view")
     st.session_state.clear()
-    st.session_state.logged_in = keep_logged
+    if keep_view:
+        st.session_state.view = keep_view
     st.session_state.init = True
     st.session_state.plan = "Pro"
     st.session_state.credits = 820
@@ -421,13 +512,13 @@ def find_company(cid: int) -> dict | None:
 def score_table_html(df: pd.DataFrame, n: int = 6) -> str:
     rows = ""
     for _, r in df.head(n).iterrows():
-        width = int(r["Score"] * 0.8)
+        width = int(r["Score"] * 0.55)
         rows += (
             f"<tr><td>{r['Entreprise']}</td><td class='muted'>{r['Secteur']}</td><td class='muted'>{r['Ville']}</td>"
             f"<td><span class='cl-bar' style='width:{width}px;background:{score_color(r['Score'])}'></span>"
             f"<span class='cl-score'>{r['Score']}</span></td></tr>"
         )
-    return f"<table class='cl-table'><tr><th>Entreprise</th><th>Secteur</th><th>Ville</th><th>Score</th></tr>{rows}</table>"
+    return f"<div class='cl-tablewrap'><table class='cl-table'><tr><th>Entreprise</th><th>Secteur</th><th>Ville</th><th>Score</th></tr>{rows}</table></div>"
 
 
 def spend(n: int, what: str) -> bool:
@@ -440,7 +531,7 @@ def spend(n: int, what: str) -> bool:
 
 
 def theme_chart(chart: alt.Chart) -> alt.Chart:
-    return chart.configure(font="Space Grotesk").configure_axis(
+    return chart.configure(font="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, sans-serif").configure_axis(
         labelColor=GRIS_TEXTE, titleColor=GRIS_TEXTE, gridColor="#EEF0F2", domainColor="#E6E8EB"
     ).configure_view(strokeWidth=0).configure_legend(labelColor=ENCRE, titleColor=GRIS_TEXTE)
 
@@ -448,85 +539,491 @@ def theme_chart(chart: alt.Chart) -> alt.Chart:
 # ---------------------------------------------------------------------------
 # Écran de connexion (profil démo)
 # ---------------------------------------------------------------------------
-if not st.session_state.get("logged_in"):
+# ---------------------------------------------------------------------------
+# Liste d'attente : enregistrement des inscriptions
+# ---------------------------------------------------------------------------
+WAITLIST_FILE = Path(__file__).parent / "data" / "waitlist.csv"
+WAITLIST_FIELDS = ["date", "nom", "email", "telephone", "entreprise", "offre"]
+
+
+def _secret(name: str) -> str:
+    try:
+        return str(st.secrets.get(name, ""))
+    except Exception:  # aucun fichier secrets.toml
+        return ""
+
+
+def waitlist_count() -> int:
+    if not WAITLIST_FILE.exists():
+        return 0
+    with WAITLIST_FILE.open(encoding="utf-8") as f:
+        return max(sum(1 for _ in f) - 1, 0)
+
+
+def save_waitlist(entry: dict) -> tuple[bool, str]:
+    """Écrit l'inscription dans data/waitlist.csv et, si configuré, l'envoie à un webhook (Google Sheets…)."""
+    WAITLIST_FILE.parent.mkdir(parents=True, exist_ok=True)
+    new = not WAITLIST_FILE.exists()
+    with WAITLIST_FILE.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=WAITLIST_FIELDS)
+        if new:
+            w.writeheader()
+        w.writerow(entry)
+    url = _secret("WAITLIST_WEBHOOK_URL")
+    if not url:
+        return True, "fichier"
+    try:
+        req = urllib.request.Request(url, data=json.dumps(entry).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(req, timeout=8).read()
+        return True, "webhook"
+    except Exception as exc:  # le fichier local garde l'inscription
+        return False, str(exc)
+
+
+def go(view: str) -> None:
+    st.session_state.view = view
+
+
+def landing_nav(on_landing: bool = True) -> None:
+    _, mid, _ = st.columns([1, 2.4, 1])
+    with mid:
+        with st.container(key="nav"):
+            c1, c2, c3 = st.columns([1.3, 0.7, 1.6], vertical_alignment="center")
+            c1.markdown("<div class='lp-brand'><div class='cl-logo'>C</div>CleanLead</div>", unsafe_allow_html=True)
+            if on_landing:
+                c2.markdown("<a class='lp-link' href='#tarifs'>Tarifs</a>", unsafe_allow_html=True)
+            else:
+                c2.button("Tarifs", key="nav_home", type="tertiary", on_click=go, args=("landing",))
+            c3.button("Rejoindre la liste d'attente", key="nav_wait", type="primary", on_click=go, args=("waitlist",), width="stretch")
+
+
+def page_landing() -> None:
+    landing_nav()
     st.markdown(
         """
-        <div class='cl-hero'>
-          <div class='cl-eyebrow' style='color:#8DBBA3'>Démo interactive · données fictives</div>
-          <h1>CleanLead</h1>
-          <div class='tag'>Prospectez moins. Vendez plus.</div>
-          <p>La plateforme SaaS qui trouve, enrichit et classe les prospects B2B des PME tunisiennes.
-          Vos prochains clients sont déjà en Tunisie. CleanLead les trouve.</p>
+        <div class='lp-hero'>
+          <div class='lp-icon'><span>✦</span></div>
+          <h1>Vos prochains clients,<br>trouvés par l'IA.</h1>
+          <p>CleanLead est la plateforme de prospection B2B pensée pour la Tunisie. Décrivez votre client idéal à
+          <b>LeadAssistant</b>, notre assistant IA : il trouve les entreprises, vérifie leurs coordonnées, les classe par
+          score et prépare vos relances. En français, en dinars.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.write("")
-    c1, c2 = st.columns([1.1, 1])
-    with c1:
-        eyebrow("Le parcours")
-        st.markdown("### De la recherche au rendez-vous, sans Excel")
-        for i, (t, d) in enumerate([
-            ("Décrivez votre client idéal", "secteur, zone, taille d'entreprise"),
-            ("CleanLead trouve et dédoublonne", "fiches sourcées et datées"),
-            ("Enrichissement et score explicable", "site, téléphone, e-mail vérifiés"),
-            ("Appels et séquences de relance", "suivi automatique jusqu'au rendez-vous"),
-        ], 1):
-            st.markdown(f"<div class='cl-step'><div class='n'>{i}</div><div><b>{t}</b><br><span class='cl-note'>{d}</span></div></div>", unsafe_allow_html=True)
-    with c2:
-        with st.container(border=True):
-            eyebrow("Connexion")
-            st.markdown("### Profil de démonstration")
-            st.text_input("E-mail professionnel", DEMO_USER["email"], disabled=True)
+    _, b1, b2, _ = st.columns([1, 0.9, 1, 1])
+    with b1:
+        st.button("Voir comment ça marche", type="primary", key="hero_demo", on_click=go, args=("demo",), width="stretch")
+    with b2:
+        st.button("Rejoindre la liste d'attente →", key="hero_wait", on_click=go, args=("waitlist",), width="stretch")
+    st.markdown("<div class='lp-small'>Démo interactive gratuite · aucune inscription nécessaire</div>", unsafe_allow_html=True)
+
+    st.markdown("<div class='lp-section'><div class='lp-kicker'>Ce que fait CleanLead</div>"
+                "<h2>Le grand ménage de la prospection.</h2></div>", unsafe_allow_html=True)
+    feats = [
+        ("✦", "Un assistant IA qui vous comprend", "Dites à LeadAssistant « PME agroalimentaires du Sahel, 20 à 100 salariés » : la recherche est prête en quelques secondes."),
+        ("🔎", "Des fiches propres et vérifiées", "Entreprises sourcées, datées et dédoublonnées. Site, téléphone et e-mail vérifiés avant de vous être livrés."),
+        ("📊", "Un score que l'on comprend", "Chaque entreprise reçoit une note sur 100 selon votre profil client idéal, avec le détail du calcul."),
+        ("✉️", "Des relances qui partent seules", "Listes d'appels et séquences d'e-mails automatiques qui s'arrêtent dès que le prospect répond."),
+    ]
+    cols = st.columns(4)
+    for col, (ic, t, d) in zip(cols, feats):
+        col.markdown(f"<div class='lp-feat'><div class='ic'>{ic}</div><h4>{t}</h4><p>{d}</p></div>", unsafe_allow_html=True)
+
+    st.markdown("<div class='lp-section'><div class='lp-kicker'>Comment ça marche</div>"
+                "<h2>Du client idéal au rendez-vous, en trois étapes.</h2></div>", unsafe_allow_html=True)
+    steps = [("1", "Décrivez", "Secteur, zone, taille, contact visé : répondez à LeadAssistant ou remplissez le formulaire."),
+             ("2", "Recevez", "L'IA trouve, enrichit et classe les entreprises qui vous ressemblent."),
+             ("3", "Vendez", "Appelez les meilleurs scores, laissez les séquences relancer les autres.")]
+    cols = st.columns(3)
+    for col, (n, t, d) in zip(cols, steps):
+        col.markdown(f"<div class='lp-step'><div class='n'>{n}</div><h4>{t}</h4><p>{d}</p></div>", unsafe_allow_html=True)
+
+    st.markdown("<div id='tarifs' class='lp-section'><div class='lp-kicker'>Tarifs</div>"
+                "<h2>Un abonnement simple, de l'indépendant à l'agence.</h2>"
+                "<p class='lp-sub'>Prix mensuels hors taxes · essai gratuit de 14 jours · sans engagement</p></div>",
+                unsafe_allow_html=True)
+    cols = st.columns(4)
+    for col, (name, p) in zip(cols, PLANS.items()):
+        feats_html = "".join(f"<li>{f}</li>" for f in p["features"])
+        star = " current" if name == "Pro" else ""
+        tag = "<span class='cl-badge'>Le plus choisi</span>" if name == "Pro" else ""
+        col.markdown(f"<div class='cl-plan{star}'><div class='name' style='display:flex;justify-content:space-between'>{name}{tag}</div><div class='price'>{p['prix']} DT <small>/mois HT</small></div>"
+                     f"<div class='target'>{p['cible']}</div><ul>{feats_html}</ul></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='lp-small'>Packs de {PACK_CREDITS} crédits supplémentaires à {PACK_PRIX} DT HT.</div>", unsafe_allow_html=True)
+
+    _, ctac, _ = st.columns([0.15, 1, 0.15])
+    with ctac:
+        with st.container(key="cta"):
+            st.markdown("<div class='lp-cta'><h2>Soyez parmi les premiers.</h2>"
+                        "<p>Les inscrits à la liste d'attente reçoivent un accès anticipé et un mois offert au lancement.</p></div>",
+                        unsafe_allow_html=True)
+            _, b1, b2, _ = st.columns([0.7, 1, 0.8, 0.7])
+            b1.button("Rejoindre la liste d'attente", key="cta_wait", on_click=go, args=("waitlist",), width="stretch")
+            b2.button("Voir la démo", key="cta_demo", on_click=go, args=("demo",), width="stretch")
+    st.markdown("<div class='lp-foot'>© 2026 CleanLead SARL (en constitution) · Tunis · Données traitées conformément à la loi 2004-63 (INPDP)</div>",
+                unsafe_allow_html=True)
+
+
+def page_waitlist() -> None:
+    landing_nav(on_landing=False)
+    if not st.session_state.get("wl_done"):
+        st.markdown("<div class='lp-hero' style='padding:40px 0 18px 0'><h1 style='font-size:3.4rem !important'>Rejoignez la liste d'attente.</h1>"
+                    "<p>Accès anticipé, un mois offert au lancement, et une démonstration personnalisée pour votre équipe.</p></div>",
+                    unsafe_allow_html=True)
+    _, mid, _ = st.columns([1, 1.3, 1])
+    with mid:
+        if st.session_state.get("wl_done"):
             st.markdown(
-                f"<div class='cl-note'>{DEMO_USER['prenom']} {DEMO_USER['nom']} · {DEMO_USER['fonction']}<br>"
-                f"{DEMO_USER['societe']} · offre Pro · 820 crédits</div>",
+                f"<div class='lp-hero' style='padding-top:40px'><div class='lp-icon'><span>✓</span></div>"
+                f"<h1 style='font-size:3rem !important'>Merci {_html.escape(st.session_state.wl_done)} !</h1>"
+                "<p>Votre inscription est enregistrée. Nous vous écrirons dès l'ouverture de l'accès anticipé.</p></div>",
                 unsafe_allow_html=True,
             )
-            st.write("")
-            if st.button("Entrer dans la démo", type="primary", width="stretch"):
-                st.session_state.logged_in = True
+            c1, c2 = st.columns(2)
+            c1.button("Voir la démo", type="primary", on_click=go, args=("demo",), width="stretch")
+            c2.button("Retour à l'accueil", on_click=go, args=("landing",), width="stretch")
+            return
+        with st.form("waitlist", border=False):
+            with st.container(key="wl_card"):
+                nom = st.text_input("Nom et prénom *", placeholder="Ex. : Ines Trabelsi")
+                email = st.text_input("E-mail professionnel *", placeholder="vous@entreprise.tn")
+                tel = st.text_input("Téléphone *", placeholder="+216 20 123 456")
+                c1, c2 = st.columns(2)
+                ent = c1.text_input("Entreprise", placeholder="Facultatif")
+                offre = c2.selectbox("Offre envisagée", ["Je ne sais pas encore"] + [f"{n} · {p['prix']} DT" for n, p in PLANS.items()])
+                ok = st.checkbox("J'accepte que CleanLead me contacte au sujet de son lancement. Mes données ne seront ni vendues "
+                                 "ni partagées, et je peux demander leur suppression à tout moment.")
+                sent = st.form_submit_button("Rejoindre la liste d'attente", type="primary", width="stretch")
+        if sent:
+            errs = []
+            if len(nom.strip()) < 2:
+                errs.append("indiquez votre nom")
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}", email.strip()):
+                errs.append("l'adresse e-mail n'est pas valide")
+            if len(re.sub(r"\D", "", tel)) < 8:
+                errs.append("le numéro de téléphone doit compter au moins 8 chiffres")
+            if not ok:
+                errs.append("cochez la case d'accord")
+            if errs:
+                st.error("Presque : " + ", ".join(errs) + ".")
+            else:
+                entry = {"date": datetime.now().strftime("%Y-%m-%d %H:%M"), "nom": nom.strip(), "email": email.strip().lower(),
+                         "telephone": tel.strip(), "entreprise": ent.strip(), "offre": offre}
+                saved, _ = save_waitlist(entry)
+                st.session_state.wl_done = nom.strip().split()[0]
                 st.rerun()
-            st.caption("Aucun mot de passe : ce profil est fictif et l'application n'appelle aucun service externe.")
+        st.markdown("<div class='lp-small'>* champs obligatoires</div>", unsafe_allow_html=True)
+
+        admin_pw = _secret("ADMIN_PASSWORD")
+        if admin_pw:
+            with st.expander("Espace administrateur"):
+                if st.text_input("Mot de passe", type="password") == admin_pw:
+                    st.write(f"{waitlist_count()} inscription(s) enregistrée(s) sur ce serveur.")
+                    if WAITLIST_FILE.exists():
+                        st.download_button("Télécharger waitlist.csv", WAITLIST_FILE.read_bytes(), "waitlist.csv", "text/csv")
+
+
+# ---------------------------------------------------------------------------
+# Routage : accueil, liste d'attente, démo
+# ---------------------------------------------------------------------------
+if "view" not in st.session_state:
+    st.session_state.view = "demo" if st.query_params.get("view") == "demo" else \
+        "waitlist" if st.query_params.get("view") == "waitlist" else "landing"
+if st.session_state.view == "landing":
+    page_landing()
+    st.stop()
+if st.session_state.view == "waitlist":
+    page_waitlist()
     st.stop()
 
 
 # ---------------------------------------------------------------------------
 # Barre latérale
 # ---------------------------------------------------------------------------
-PAGES = ["Tableau de bord", "Campagnes", "Prospects", "Scoring", "Séquences", "Appels", "Rapports", "Abonnement & crédits", "Profil"]
+PAGES = ["LeadAssistant", "Tableau de bord", "Campagnes", "Prospects", "Scoring", "Séquences", "Appels", "Rapports", "Abonnement & crédits", "Profil"]
 with st.sidebar:
     st.markdown(
-        f"<div style='font-size:1.6rem;font-weight:700;color:{VERT_FONCE};margin-bottom:-4px'>CleanLead</div>"
-        f"<div class='cl-note' style='margin-bottom:14px'>Prospectez moins. Vendez plus.</div>",
+        f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:18px'><div class='cl-logo'>C</div>"
+        f"<div style='font-size:1.25rem;font-weight:700;letter-spacing:-0.02em'>CleanLead</div></div>",
         unsafe_allow_html=True,
     )
     page = st.radio("Navigation", PAGES, key="page", label_visibility="collapsed")
     st.divider()
     plan = PLANS[st.session_state.plan]
-    st.markdown(f"**Crédits : {fmt(st.session_state.credits)}**")
+    st.markdown(f"<div style='font-size:.85rem;color:{GRIS_TEXTE}'>Crédits</div>"
+                f"<div style='font-size:1.6rem;font-weight:700;letter-spacing:-0.03em'>{fmt(st.session_state.credits)}</div>",
+                unsafe_allow_html=True)
     st.progress(min(st.session_state.credits / plan["credits"], 1.0))
-    st.markdown(f"<span class='cl-badge'>Offre {st.session_state.plan} · {plan['prix']} DT/mois</span>", unsafe_allow_html=True)
+    st.markdown(f"<span class='cl-badge'>{st.session_state.plan} · {plan['prix']} DT/mois</span>", unsafe_allow_html=True)
     if has("multiclient"):
         st.selectbox("Espace client", ["Sfax Industrie Services", "Client · Agence Pixel", "Client · TransMed Fret"])
-    st.write("")
-    st.markdown(f"<div class='cl-note'>👤 {DEMO_USER['prenom']} {DEMO_USER['nom']}<br>{DEMO_USER['societe']}</div>", unsafe_allow_html=True)
     st.write("")
     if st.button("Réinitialiser la démo", width="stretch"):
         init_state(force=True)
         st.rerun()
-    if st.button("Se déconnecter", width="stretch"):
-        st.session_state.logged_in = False
+    if st.button("Retour au site", width="stretch"):
+        st.session_state.view = "landing"
         st.rerun()
 
 camp = st.session_state.campaigns[st.session_state.active_campaign]
+initiales = DEMO_USER["prenom"][0] + DEMO_USER["nom"].split()[-1][0]
 st.markdown(
-    f"<div class='cl-topbar'><div class='cl-dots'><span style='background:#E2645A'></span><span style='background:#E8B33E'></span>"
-    f"<span style='background:#5FBF7A'></span></div><div class='url'>app.cleanlead.tn · {page}"
-    + (f" · Campagne « {camp['nom']} »" if page in ("Tableau de bord", "Prospects") else "")
-    + f"</div><div class='user'>{DEMO_USER['prenom']} {DEMO_USER['nom']} · {st.session_state.plan}</div></div>",
+    f"<div class='cl-topbar'><div class='cl-logo'>C</div><div class='url'>{page}"
+    + (f" <span class='crumb'>· {camp['nom']}</span>" if page in ("Tableau de bord", "Prospects") else "")
+    + f"</div><div class='user'>{DEMO_USER['prenom']} {DEMO_USER['nom']} · {st.session_state.plan}<div class='cl-avatar'>{initiales}</div></div></div>",
     unsafe_allow_html=True,
 )
+
+
+# ---------------------------------------------------------------------------
+# LeadAssistant : assistant conversationnel scripté (aucune IA externe)
+# ---------------------------------------------------------------------------
+
+TAILLES = {"1 à 9 salariés": (1, 9), "10 à 49 salariés": (10, 49), "50 à 199 salariés": (50, 199), "200 salariés et plus": (200, 500)}
+VOLUMES = {"20 entreprises": 20, "40 entreprises": 40, "60 entreprises": 60, "100 entreprises": 100}
+MOTS_SECTEURS = {
+    "Emballage": ["emballage", "carton", "packag"], "Textile": ["textile", "confection", "habill", "denim"],
+    "Mécanique": ["mecani", "usinage", "metal"], "Agroalimentaire": ["agro", "aliment", "huile", "olive", "datte", "conserve"],
+    "Électricité": ["electri", "cable"], "Plasturgie": ["plast"], "BTP": ["btp", "construction", "batiment", "genie civil"],
+    "Logistique": ["logist", "transport", "fret", "entrepot"], "Services numériques": ["numerique", "digital", "informatique", "web", "logiciel"],
+    "Santé": ["sante", "medic", "pharma", "clinique"],
+}
+MOTS_ZONES = {"grand tunis": ["Tunis", "Ariana", "Ben Arous"], "sahel": ["Sousse", "Monastir", "Mahdia"], "cap bon": ["Nabeul"],
+              "sud": ["Sfax", "Gabès"], "nord": ["Bizerte", "Tunis"]}
+MOTS_FONCTIONS = {"Responsable achats": ["achat", "acheteur", "approvision"], "Directeur technique": ["techni", "production", "usine"],
+                  "Responsable logistique": ["logist"], "Directrice administrative": ["admin", "daf", "financ"],
+                  "Gérant": ["gerant", "patron", "proprietaire"], "Directeur général": ["general", "dg", "pdg", "direction", "ceo"]}
+QUESTIONS = {
+    "secteurs": "Quels secteurs visez-vous ? Choisissez-en un ou plusieurs, ou décrivez-les avec vos mots.",
+    "villes": "Dans quelle zone ? Une ou plusieurs villes, ou une région comme « Sahel » ou « Grand Tunis ».",
+    "taille": "Quelle taille d'entreprise ?",
+    "fonction": "Qui voulez-vous joindre en priorité dans ces entreprises ?",
+    "volume": "Combien d'entreprises voulez-vous ? Chaque fiche enrichie et vérifiée coûte 1 crédit.",
+}
+ORDRE = ["secteurs", "villes", "taille", "fonction", "volume", "confirm", "done"]
+
+
+def norm(t: str) -> str:
+    return "".join(ch for ch in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(ch) != "Mn")
+
+
+def la_reset() -> None:
+    st.session_state.la_step = "secteurs"
+    st.session_state.la_answers = {}
+    st.session_state.la_round = st.session_state.get("la_round", 0) + 1
+    st.session_state.la_msgs = [
+        ("bot", f"Bonjour {DEMO_USER['prenom']} 👋 Je suis <b>LeadAssistant</b>. En cinq questions, je prépare votre recherche "
+                "de prospects et je la lance pour vous."),
+        ("bot", QUESTIONS["secteurs"]),
+    ]
+
+
+def la_say(role: str, text: str) -> None:
+    st.session_state.la_msgs.append((role, text))
+
+
+def la_parse(step: str, text: str):
+    t = norm(text)
+    nums = [int(n) for n in re.findall(r"\d+", t)]
+    if step == "secteurs":
+        if any(w in t for w in ["tous", "toutes", "tout"]):
+            return list(SECTEURS)
+        found = [s for s, kws in MOTS_SECTEURS.items() if any(k in t for k in kws) or norm(s) in t]
+        return found or None
+    if step == "villes":
+        if any(w in t for w in ["toute la tunisie", "partout", "tout le pays", "toutes"]):
+            return list(VILLES)
+        found = [v for v in VILLES if norm(v) in t]
+        for k, vs in MOTS_ZONES.items():
+            if k in t:
+                found += [v for v in vs if v not in found]
+        return found or None
+    if step == "taille":
+        if len(nums) >= 2:
+            return (min(nums[:2]), max(nums[:2]))
+        if len(nums) == 1:
+            n = nums[0]
+            if "moins" in t:
+                return (1, n)
+            if "plus" in t:
+                return (n, 500)
+            return next(v for v in TAILLES.values() if v[0] <= n <= v[1]) if n <= 500 else (200, 500)
+        for k, v in {"tpe": (1, 9), "petite": (10, 49), "moyenne": (50, 199), "pme": (10, 199), "grande": (200, 500)}.items():
+            if k in t:
+                return v
+        return None
+    if step == "fonction":
+        for f, kws in MOTS_FONCTIONS.items():
+            if any(k in t for k in kws):
+                return f
+        return None
+    if step == "volume":
+        if nums:
+            return max(10, min(100, round(nums[0] / 10) * 10))
+        return None
+    if step == "confirm":
+        if any(w in t for w in ["oui", "ok", "lance", "go", "vas-y", "vas y", "d'accord", "yes", "parfait"]):
+            return True
+        if any(w in t for w in ["non", "modif", "recommenc", "change"]):
+            return False
+        return None
+    return None
+
+
+def la_answer(step: str, value, label: str) -> None:
+    """Enregistre la réponse de l'utilisateur et pose la question suivante."""
+    a = st.session_state.la_answers
+    la_say("user", _html.escape(label))
+    if step == "secteurs":
+        a["secteurs"] = value
+        la_say("bot", f"Noté : {', '.join(value)}. " + QUESTIONS["villes"])
+    elif step == "villes":
+        a["villes"] = value
+        txt = "toute la Tunisie" if len(value) == len(VILLES) else ", ".join(value)
+        la_say("bot", f"Très bien, {txt}. " + QUESTIONS["taille"])
+    elif step == "taille":
+        a["taille"] = value
+        la_say("bot", f"Entendu : de {value[0]} à {value[1]} salariés. " + QUESTIONS["fonction"])
+    elif step == "fonction":
+        a["fonction"] = value
+        la_say("bot", f"Je mettrai en avant les contacts « {value} ». " + QUESTIONS["volume"]
+               + f" Il vous reste <b>{fmt(st.session_state.credits)} crédits</b>.")
+    elif step == "volume":
+        if value > st.session_state.credits:
+            la_say("bot", f"Il vous faut {value} crédits et il vous en reste {st.session_state.credits}. "
+                          "Choisissez un volume plus petit, ou achetez un pack dans « Abonnement & crédits ».")
+            return
+        a["volume"] = value
+        nom = f"{a['secteurs'][0]}{' +' + str(len(a['secteurs']) - 1) if len(a['secteurs']) > 1 else ''} · " \
+              f"{a['villes'][0] if len(a['villes']) < len(VILLES) else 'Tunisie'} · {a['taille'][0]}-{a['taille'][1]} sal."
+        a["nom"] = nom
+        recap = (
+            "Voici votre recherche. Je la lance ?"
+            "<div class='la-recap'>"
+            f"<span class='k'>Secteurs</span><span>{', '.join(a['secteurs'])}</span>"
+            f"<span class='k'>Zone</span><span>{'Toute la Tunisie' if len(a['villes']) == len(VILLES) else ', '.join(a['villes'])}</span>"
+            f"<span class='k'>Taille</span><span>{a['taille'][0]} à {a['taille'][1]} salariés</span>"
+            f"<span class='k'>Contact visé</span><span>{a['fonction']}</span>"
+            f"<span class='k'>Volume</span><span>{value} entreprises · {value} crédits</span>"
+            "</div>"
+        )
+        la_say("bot", recap)
+    elif step == "confirm":
+        if value:
+            st.session_state.la_step = "running"
+            return
+        la_reset()
+        la_say("bot", "Pas de souci, on reprend depuis le début.")
+        return
+    st.session_state.la_step = ORDRE[ORDRE.index(step) + 1]
+    st.session_state.la_round += 1
+
+
+def la_run() -> None:
+    a = st.session_state.la_answers
+    box = st.empty()
+    for msg in ["Je cherche dans le registre et les annuaires professionnels…", "Je lis les sites web des entreprises…",
+                "Je retire les doublons…", "Je vérifie les téléphones et les e-mails…", "Je calcule les scores…"]:
+        box.markdown(f"<div class='la-row bot'><div class='la-bubble'>⏳ {msg}</div></div>", unsafe_allow_html=True)
+        time.sleep(0.5)
+    box.empty()
+    icp = {"secteurs": a["secteurs"], "villes": a["villes"], "taille": a["taille"], "fonction": a["fonction"]}
+    newc = build_campaign(a["nom"], icp, a["volume"], random.randint(1, 10_000), True, st.session_state.next_id)
+    newc["creee"] = date.today()
+    st.session_state.next_id += a["volume"]
+    st.session_state.campaigns.append(newc)
+    st.session_state.active_campaign = len(st.session_state.campaigns) - 1
+    spend(len(newc["companies"]), f"enrichissement « {a['nom']} »")
+    st.session_state.feed.insert(0, ("à l'instant", f"💬 LeadAssistant : {a['volume']} entreprises trouvées pour « {a['nom']} »"))
+    df = campaign_df(newc)
+    hot = int((df["Score"] >= 80).sum())
+    la_say("bot-wide",
+           f"<b>C'est prêt.</b> J'ai trouvé {newc['trouvees']} entreprises, retiré {newc['doublons']} doublons et vérifié "
+           f"{len(newc['companies'])} fiches ({len(newc['companies'])} crédits utilisés). "
+           f"<b>{hot}</b> ont un score de 80 ou plus. Voici les meilleures :" + score_table_html(df, 5))
+    la_say("bot", "Que voulez-vous faire maintenant ? Ouvrir les prospects, préparer une séquence de relance, ou lancer une autre recherche.")
+    st.session_state.la_step = "done"
+
+
+def goto(p: str) -> None:
+    st.session_state.page = p
+
+
+def page_assistant() -> None:
+    if "la_step" not in st.session_state:
+        la_reset()
+    st.markdown(
+        "<div class='la-head'><div class='ic'>💬</div><h2>LeadAssistant</h2>"
+        "<div class='s'>Décrivez vos clients idéaux, je m'occupe de la recherche.</div></div>",
+        unsafe_allow_html=True,
+    )
+    _, mid, _ = st.columns([0.12, 1, 0.12])
+    with mid:
+        for role, text in st.session_state.la_msgs:
+            if role == "bot-wide":
+                st.markdown(f"<div class='la-row bot'><div class='la-bubble wide'>{text}</div></div>", unsafe_allow_html=True)
+            else:
+                st.markdown(f"<div class='la-row {role}'><div class='la-bubble'>{text}</div></div>", unsafe_allow_html=True)
+
+        step = st.session_state.la_step
+        if step == "running":
+            la_run()
+            st.rerun()
+        k = f"la_{step}_{st.session_state.la_round}"
+        st.write("")
+        if step in ("secteurs", "villes"):
+            opts = list(SECTEURS) if step == "secteurs" else VILLES + ["Toute la Tunisie"]
+            sel = st.pills("Options", opts, selection_mode="multi", key=k, label_visibility="collapsed")
+            if st.button("Valider", type="primary", key=k + "_ok", disabled=not sel):
+                if "Toute la Tunisie" in sel:
+                    sel = list(VILLES)
+                la_answer(step, sel, ", ".join(sel) if len(sel) < len(VILLES) else "Toute la Tunisie")
+                st.rerun()
+        elif step in ("taille", "fonction", "volume"):
+            opts = {"taille": list(TAILLES), "fonction": FONCTIONS, "volume": list(VOLUMES)}[step]
+            sel = st.pills("Options", opts, key=k, label_visibility="collapsed")
+            if sel:
+                val = TAILLES[sel] if step == "taille" else VOLUMES[sel] if step == "volume" else sel
+                la_answer(step, val, sel)
+                st.rerun()
+        elif step == "confirm":
+            c1, c2, _ = st.columns([1, 1, 2])
+            if c1.button("Lancer la recherche", type="primary", key=k + "_go", width="stretch"):
+                la_answer("confirm", True, "Oui, lance la recherche")
+                st.rerun()
+            if c2.button("Modifier", key=k + "_no", width="stretch"):
+                la_answer("confirm", False, "Je veux modifier")
+                st.rerun()
+        elif step == "done":
+            c1, c2, c3 = st.columns(3)
+            c1.button("Voir les prospects", type="primary", width="stretch", on_click=goto, args=("Prospects",))
+            c2.button("Préparer une séquence", width="stretch", on_click=goto, args=("Séquences",))
+            if c3.button("Nouvelle recherche", width="stretch"):
+                la_reset()
+                st.rerun()
+
+    placeholder = {"secteurs": "Ex. : agroalimentaire et emballage", "villes": "Ex. : Sfax et le Sahel",
+                   "taille": "Ex. : entre 20 et 100 salariés", "fonction": "Ex. : le responsable des achats",
+                   "volume": "Ex. : 40", "confirm": "Répondez oui ou non", "done": "Écrivez « nouvelle recherche »"}.get(step, "")
+    text = st.chat_input(placeholder or "Écrivez votre réponse…")
+    if text:
+        if step == "done":
+            if "nouvelle" in norm(text) or "recherche" in norm(text):
+                la_reset()
+            elif "prospect" in norm(text):
+                la_say("user", _html.escape(text)); la_say("bot", "Ouvrez « Prospects » dans le menu : la nouvelle campagne y est sélectionnée.")
+            else:
+                la_say("user", _html.escape(text)); la_say("bot", "Je peux lancer une nouvelle recherche : écrivez « nouvelle recherche ».")
+            st.rerun()
+        val = la_parse(step, text)
+        if val is None:
+            la_say("user", _html.escape(text))
+            la_say("bot", "Je n'ai pas bien compris 🙂 Choisissez une option ci-dessus ou reformulez. " + QUESTIONS.get(step, ""))
+        else:
+            la_answer(step, val, text)
+        st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -544,7 +1041,7 @@ def page_dashboard() -> None:
         (fmt(int((df["Score"] >= 80).sum())), "score de 80 et plus"),
     ])
     st.write("")
-    left, right = st.columns([1.7, 1])
+    left, right = st.columns([2, 1], gap="large")
     with left:
         st.markdown("#### Meilleurs prospects")
         st.markdown(score_table_html(df, 7), unsafe_allow_html=True)
@@ -615,7 +1112,6 @@ def page_campaigns() -> None:
             st.error(f"Il vous faut {cost} crédits, vous en avez {st.session_state.credits}.")
             return
         bar = st.progress(0.0, "Recherche dans le registre et les annuaires professionnels…")
-        import time
         steps = ["Recherche dans le registre et les annuaires professionnels…", "Lecture des sites web…",
                  "Dédoublonnage…", "Vérification des coordonnées…" if auto else "Préparation des fiches…", "Calcul des scores…"]
         for i, s in enumerate(steps):
@@ -1024,6 +1520,7 @@ def page_profile() -> None:
 
 
 {
+    "LeadAssistant": page_assistant,
     "Tableau de bord": page_dashboard,
     "Campagnes": page_campaigns,
     "Prospects": page_prospects,

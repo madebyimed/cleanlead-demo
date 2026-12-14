@@ -4,11 +4,49 @@ Mini MVP de présentation de la plateforme SaaS **CleanLead** (« Prospectez moi
 L'application est **100 % autonome** : aucune API externe, aucune donnée réelle. Toutes les entreprises,
 coordonnées, factures et statistiques sont fictives et générées localement.
 
+## Parcours
+
+1. **Page d'accueil** : menu (logo, Tarifs, « Rejoindre la liste d'attente »), présentation de CleanLead et de son assistant IA,
+   fonctionnalités, étapes, tarifs.
+2. **« Voir comment ça marche »** ouvre la démo interactive (profil démo déjà connecté).
+3. **« Rejoindre la liste d'attente »** ouvre un formulaire : nom, e-mail, téléphone (obligatoires), entreprise, offre envisagée,
+   case d'accord. Contrôle du format de l'e-mail et du téléphone.
+
+Lien direct vers la démo : ajoutez `?view=demo` à l'adresse de l'application (`?view=waitlist` pour le formulaire).
+
+## Où sont enregistrées les inscriptions ?
+
+Chaque inscription est écrite dans `data/waitlist.csv` (créé automatiquement) **et**, si vous l'avez configuré,
+envoyée à un webhook.
+
+⚠️ Sur Streamlit Community Cloud, le disque n'est **pas permanent** : le fichier `data/waitlist.csv` est effacé à chaque
+redémarrage ou mise à jour de l'application. Pour ne perdre aucune inscription, branchez une Google Sheet (gratuit, 5 minutes) :
+
+1. Créez une Google Sheet, puis **Extensions → Apps Script**, et collez :
+   ```javascript
+   function doPost(e) {
+     const d = JSON.parse(e.postData.contents);
+     SpreadsheetApp.getActiveSpreadsheet().getSheets()[0]
+       .appendRow([d.date, d.nom, d.email, d.telephone, d.entreprise, d.offre]);
+     return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
+   }
+   ```
+2. **Déployer → Nouveau déploiement → Application Web**, exécuter en tant que « Moi », accès « Tout le monde ». Copiez l'URL.
+3. Dans Streamlit Cloud : **Settings → Secrets** de l'application, ajoutez :
+   ```toml
+   WAITLIST_WEBHOOK_URL = "https://script.google.com/macros/s/…/exec"
+   ADMIN_PASSWORD = "choisissez-un-mot-de-passe"
+   ```
+
+`ADMIN_PASSWORD` (facultatif) affiche sous le formulaire un « Espace administrateur » qui permet de télécharger le CSV du serveur.
+Le même webhook fonctionne avec tout service qui accepte un POST JSON (Make, Zapier, n8n, Formspree…).
+
 ## Ce que montre la démo
 
 | Écran | Fonctionnalité |
 |---|---|
-| Connexion | Profil de démonstration : Sami Ben Salah, directeur commercial, offre Pro, 820 crédits |
+| Accueil | Page d'entrée, profil de démonstration : Sami Ben Salah, directeur commercial, offre Pro, 820 crédits |
+| **LeadAssistant** (page principale) | Assistant conversationnel scripté : 5 questions (secteurs, zone, taille, contact visé, volume), réponses par boutons ou en texte libre (« Sfax et le Sahel », « entre 20 et 100 salariés »…), récapitulatif, puis lancement de la recherche et premiers résultats |
 | Tableau de bord | Entreprises trouvées, enrichies, doublons retirés, meilleurs scores, activité, pipeline |
 | Campagnes | Profil client idéal (secteur, zone, taille) → recherche, dédoublonnage, enrichissement, scoring simulés |
 | Prospects | Liste filtrable, fiche entreprise sourcée et datée, enrichissement (1 crédit), export CSV, statuts |
@@ -18,6 +56,10 @@ coordonnées, factures et statistiques sont fictives et générées localement.
 | Rapports | Leads par semaine, activité par commercial, score par secteur, taux de conversion |
 | Abonnement & crédits | Offres Starter 49 DT, Growth 129 DT, Pro 249 DT, Agency 399 DT ; packs de crédits à 30 DT ; factures HT/TTC |
 | Profil | Compte, équipe, profil client idéal, préférences, conformité INPDP / RGPD |
+
+LeadAssistant ne fait appel à aucune IA externe ni clé d'API : il suit un scénario fixe et reconnaît des mots-clés
+(secteurs, villes, régions, tailles, fonctions, nombres). Les données ne sont pas collectées sur le web : elles restent simulées,
+pour éviter toute dépendance réseau et toute question de conformité (INPDP / RGPD) pendant une démonstration.
 
 Changer d'offre débloque ou verrouille les fonctions (enrichissement et appels dès Growth, séquences et rapports dès Pro,
 espaces multi-clients en Agency). Le bouton « Réinitialiser la démo » remet le profil à zéro.
@@ -37,12 +79,13 @@ streamlit run app.py
    requirements.txt
    README.md
    .streamlit/config.toml     ← thème aux couleurs CleanLead (dossier caché, à ne pas oublier)
-   static/                    ← police Space Grotesk servie par l'application
+   static/                    ← police Inter servie par l'application
    ```
 2. Sur https://share.streamlit.io, cliquez « Create app », choisissez le dépôt, la branche et `app.py` comme fichier principal.
 3. Déployez. Aucun secret ni variable d'environnement n'est nécessaire.
 
-## Charte graphique
+## Style
 
-Reprise du rapport et du pitch deck : vert foncé `#004225`, verts `#2C6B4D`, `#4F8F6D`, `#8DBBA3`, menthe `#DCECE4`,
-gris `#F5F5F7` / `#737B88`, texte `#202A25`, accent or `#B8860B`, police Space Grotesk (licence SIL OFL, fichier joint dans `static/`).
+Interface inspirée d'Apple : fond gris clair `#F5F5F7`, cartes blanches arrondies avec ombres légères, boutons en pilule,
+barre latérale translucide, bulles de conversation façon messagerie. Police système Apple (SF Pro) sur Mac et iPhone,
+Inter ailleurs (licence SIL OFL, fichier joint dans `static/`). Couleur d'accent : les verts CleanLead (`#004225`, `#0A7B4F`).
