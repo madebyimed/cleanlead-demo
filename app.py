@@ -26,165 +26,201 @@ import streamlit as st
 # ---------------------------------------------------------------------------
 # Charte graphique (reprise du rapport et du pitch deck CleanLead)
 # ---------------------------------------------------------------------------
-VERT_FONCE = "#004225"
-VERT = "#2C6B4D"
-VERT_MOYEN = "#4F8F6D"
-VERT_CLAIR = "#8DBBA3"
-MENTHE = "#DCECE4"
+BLEU_FONCE = "#0B2545"
+BLEU = "#1E4E8C"
+BLEU_MOYEN = "#3A75B8"
+BLEU_CLAIR = "#9DBCE0"
+BLEU_PALE = "#E3ECF7"
 GRIS_FOND = "#F5F5F7"
-GRIS_TEXTE = "#6E6E73"
-ENCRE = "#1D1D1F"
-ACCENT = "#0A7B4F"
+GRIS_TEXTE = "#6B6B70"
+ENCRE = "#141416"
+ACCENT = "#1E4E8C"
 OR = "#B8860B"
-SCORE_COLORS = [VERT_FONCE, VERT, VERT_MOYEN, VERT_CLAIR, MENTHE]
+SCORE_COLORS = [BLEU_FONCE, BLEU, BLEU_MOYEN, BLEU_CLAIR, BLEU_PALE]
 
 st.set_page_config(
     page_title="CleanLead · Démo",
-    page_icon="🟢",
+    page_icon="🔵",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 CSS = f"""
 <style>
-:root {{ --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif; }}
+:root {{ --font: Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+         --head: "Space Grotesk", Inter, sans-serif; --line: #EBEBEB; --ink: {ENCRE}; --mute: {GRIS_TEXTE}; --soft: #A1A1AA; }}
 html, body, [class*="css"], .stMarkdown, button, input, textarea, select, [data-testid="stSidebar"] {{
     font-family: var(--font) !important; -webkit-font-smoothing: antialiased; }}
-.stApp {{ background: #F5F5F7; }}
-.block-container {{ padding-top: 3.2rem; max-width: 1280px; }}
-h1, h2, h3, h4 {{ color: {ENCRE} !important; font-family: var(--font) !important; font-weight: 700 !important; letter-spacing: -0.022em; }}
-h2 {{ font-size: 2.3rem !important; }}
-p, li {{ color: {ENCRE}; }}
-/* Barre latérale translucide */
-[data-testid="stSidebar"] {{ background: rgba(255,255,255,.72); backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px); border-right: 1px solid rgba(0,0,0,.06); }}
-[data-testid="stSidebar"] [role="radiogroup"] label {{ padding: 8px 12px; border-radius: 10px; margin-bottom: 2px; width: 100%; transition: background .15s; }}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: rgba(0,0,0,.04); }}
-[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] {{ background: #E8E8ED; font-weight: 600; }}
+.stApp {{ background: #FAFAFA; }}
+/* Cadre de page : lignes verticales fines */
+.block-container {{ padding: 3.4rem 2.4rem 3rem 2.4rem; max-width: 1240px; border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line); min-height: 100vh; }}
+h1, h2, h3, h4 {{ color: var(--ink) !important; font-family: var(--head) !important; font-weight: 500 !important; letter-spacing: -0.02em; }}
+h2 {{ font-size: 2.2rem !important; line-height: 1.12 !important; }}
+h4 {{ font-size: 1.15rem !important; }}
+p, li {{ color: var(--ink); }}
+/* Titres à deux tons */
+.gx-title {{ font-family: var(--head); font-weight: 500; letter-spacing: -0.025em; line-height: 1.08; color: var(--ink); font-size: 2.6rem; margin: 0 0 14px 0; }}
+.gx-title .g {{ color: var(--soft); display: block; }}
+.gx-title.center {{ text-align: center; }}
+.gx-title.small {{ font-size: 2.1rem; }}
+.gx-lead {{ color: var(--mute); font-size: 1rem; line-height: 1.55; max-width: 560px; }}
+/* Séparateurs de section avec repères + */
+.gx-rule {{ position: relative; height: 1px; background: var(--line); margin: 64px -2.4rem 56px -2.4rem; }}
+.gx-rule::before, .gx-rule::after {{ content: "+"; position: absolute; top: -11px; font-size: 15px; color: #6B6B6B; font-weight: 300; }}
+.gx-rule::before {{ left: -5px; }}
+.gx-rule::after {{ right: -5px; }}
+/* Barre latérale */
+[data-testid="stSidebar"] {{ background: #FFFFFF; border-right: 1px solid var(--line); }}
+[data-testid="stSidebar"] [role="radiogroup"] label {{ padding: 8px 12px; border-radius: 4px; margin-bottom: 1px; width: 100%; transition: background .15s; }}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: #F6F6F7; }}
+[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] {{ background: #F1F1F3; font-weight: 600; box-shadow: inset 2px 0 0 {BLEU_FONCE}; }}
 [data-testid="stSidebar"] [role="radiogroup"] label > div > div:first-child:not([data-testid="stMarkdownContainer"]) {{ display: none !important; }}
-/* Boutons en pilule */
-.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {{ border-radius: 980px !important; padding: 6px 20px;
-    font-weight: 500; transition: all .15s; }}
-.stButton > button[kind="primary"], .stDownloadButton > button, .stFormSubmitButton > button {{ background: {VERT_FONCE}; border: none; color: white; }}
-.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button:hover, .stDownloadButton > button:hover {{ background: {ACCENT}; color: white; }}
-.stButton > button[kind="secondary"] {{ background: white; border: 1px solid #D2D2D7; color: {ENCRE}; }}
-.stButton > button[kind="secondary"]:hover {{ border-color: {ACCENT}; color: {ACCENT}; }}
-[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {{ border-radius: 18px; }}
-div[data-testid="stExpander"] details {{ border-radius: 14px; background: white; border: 1px solid #E5E5EA; }}
-[data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04); }}
-/* Barre de navigation */
-.cl-topbar {{ background: rgba(255,255,255,.8); backdrop-filter: blur(20px); border-radius: 16px; padding: 12px 20px;
-    display: flex; align-items: center; gap: 14px; margin-bottom: 26px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04); }}
-.cl-logo {{ width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, {ACCENT}, {VERT_FONCE});
-    color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }}
-.cl-topbar .url {{ font-size: .95rem; color: {ENCRE}; font-weight: 600; }}
-.cl-topbar .crumb {{ color: {GRIS_TEXTE}; font-weight: 400; }}
-.cl-topbar .user {{ margin-left: auto; font-size: .88rem; color: {GRIS_TEXTE}; display: flex; align-items: center; gap: 10px; }}
-.cl-avatar {{ width: 30px; height: 30px; border-radius: 50%; background: #E8E8ED; color: {ENCRE}; display: flex; align-items: center;
-    justify-content: center; font-size: .78rem; font-weight: 600; }}
-.cl-eyebrow {{ color: {ACCENT}; font-size: .95rem; font-weight: 600; margin-bottom: -4px; letter-spacing: -0.01em; }}
-/* Cartes */
-.cl-kpi {{ background: white; border-radius: 18px; padding: 20px 22px; height: 100%; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.04); }}
-.cl-kpi .v {{ color: {ENCRE}; font-size: 2.1rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }}
-.cl-kpi .l {{ color: {GRIS_TEXTE}; font-size: .9rem; margin-top: 6px; }}
-.cl-card {{ background: white; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
-.cl-card h4 {{ margin: 0 0 2px 0; }}
-.cl-card .sub {{ color: {ACCENT}; margin-bottom: 12px; font-weight: 500; }}
-.cl-row {{ display: flex; padding: 7px 0; font-size: .93rem; border-bottom: 1px solid #F2F2F5; }}
-.cl-row:last-child {{ border-bottom: none; }}
-.cl-row .k {{ color: {GRIS_TEXTE}; width: 36%; flex-shrink: 0; }}
-.cl-row .ok {{ color: {ACCENT}; font-weight: 500; }}
-.cl-table {{ width: 100%; border-collapse: collapse; font-size: .94rem; border: none !important; background: white; border-radius: 18px;
-    overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.04); }}
-.cl-table tr, .cl-table th, .cl-table td {{ border-left: none !important; border-right: none !important; border-top: none !important; }}
-.cl-table th {{ text-align: left; color: {GRIS_TEXTE}; font-weight: 500; font-size: .82rem; padding: 12px 12px; border-bottom: 1px solid #EDEDF0; background: #FBFBFD; }}
-.cl-table td {{ padding: 12px 12px; border-bottom: 1px solid #F2F2F5; white-space: nowrap; }}
-.cl-table td.muted {{ color: {GRIS_TEXTE}; }}
-.cl-bar {{ display: inline-block; height: 8px; border-radius: 4px; vertical-align: middle; margin-right: 10px; }}
-.cl-score {{ color: {ENCRE}; font-weight: 600; }}
-.cl-plan {{ border-radius: 22px; padding: 24px; min-height: 340px; background: white; margin-bottom: 10px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
-.cl-plan.current {{ box-shadow: 0 0 0 2px {ACCENT}, 0 10px 30px rgba(10,123,79,.12); }}
-.cl-plan .name {{ color: {ACCENT}; font-weight: 600; font-size: 1rem; }}
-.cl-plan .price {{ color: {ENCRE}; font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; }}
-.cl-plan .price small {{ font-size: .85rem; color: {GRIS_TEXTE}; font-weight: 400; letter-spacing: 0; }}
-.cl-plan .target {{ color: {GRIS_TEXTE}; font-size: .9rem; margin-bottom: 12px; }}
-.cl-plan ul {{ padding-left: 18px; margin: 0; font-size: .9rem; line-height: 1.7; }}
-.cl-badge {{ display: inline-block; background: #E8F3EE; color: {ACCENT}; border-radius: 980px; padding: 3px 12px; font-size: .8rem; font-weight: 600; }}
-.cl-badge.gold {{ background: #F6EBCF; color: {OR}; }}
-.cl-lock {{ background: white; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
-.cl-note {{ color: {GRIS_TEXTE}; font-size: .85rem; }}
-.cl-hero {{ text-align: center; padding: 56px 20px 30px 20px; }}
-.cl-hero .kicker {{ color: {ACCENT}; font-weight: 600; font-size: 1.05rem; }}
-.cl-hero h1 {{ font-size: 4.4rem !important; margin: 6px 0 0 0; letter-spacing: -0.04em; line-height: 1.05; }}
-.cl-hero .grad {{ background: linear-gradient(90deg, {VERT_FONCE}, {ACCENT} 60%, {VERT_MOYEN}); -webkit-background-clip: text;
-    background-clip: text; color: transparent; }}
-.cl-hero p {{ color: {GRIS_TEXTE}; font-size: 1.3rem; max-width: 720px; margin: 18px auto 0 auto; line-height: 1.45; }}
-.cl-step {{ display:flex; gap:12px; align-items:flex-start; margin-bottom: 12px; }}
-.cl-step .n {{ background: #E8F3EE; color: {ACCENT}; border-radius:50%; width:28px; height:28px; display:flex;
-    align-items:center; justify-content:center; font-weight:600; flex-shrink:0; font-size: .88rem; }}
-.cl-feed div {{ margin-bottom: 12px; font-size: .92rem; }}
-.cl-feed .t {{ color: {GRIS_TEXTE}; font-size: .78rem; }}
-/* LeadAssistant : bulles façon messagerie */
-.la-head {{ text-align: center; margin: 4px 0 22px 0; }}
-.la-head .ic {{ width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 10px auto; background: linear-gradient(135deg, {ACCENT}, {VERT_FONCE});
-    color: white; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; box-shadow: 0 8px 24px rgba(0,66,37,.25); }}
-.la-head h2 {{ margin: 0 !important; }}
-.la-head .s {{ color: {GRIS_TEXTE}; font-size: 1.05rem; }}
-.la-row {{ display: flex; margin: 6px 0; }}
-.la-row.user {{ justify-content: flex-end; }}
-.la-bubble {{ max-width: 72%; padding: 11px 16px; border-radius: 20px; font-size: 1rem; line-height: 1.45; }}
-.la-row.bot .la-bubble {{ background: #E9E9EB; color: {ENCRE}; border-bottom-left-radius: 6px; }}
-.la-row.user .la-bubble {{ background: {ACCENT}; color: white; border-bottom-right-radius: 6px; }}
-.la-bubble.wide {{ max-width: 100%; width: 100%; background: white !important; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
-.la-bubble.wide .cl-table {{ box-shadow: none; margin-top: 10px; }}
-.la-recap {{ display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin-top: 8px; font-size: .95rem; }}
-.la-recap .k {{ color: {GRIS_TEXTE}; }}
-.la-typing {{ color: {GRIS_TEXTE}; font-size: .85rem; margin: 4px 0 0 6px; }}
-[data-testid="stButtonGroup"] > div {{ flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px; }}
-[data-testid="stButtonGroup"] button {{ border-radius: 980px !important; background: white; }}
+/* Boutons : petits rectangles sombres */
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {{ border-radius: 5px !important; padding: 6px 18px;
+    font-weight: 500; font-size: .92rem; transition: all .15s; box-shadow: none !important; }}
+.stButton > button[kind="primary"], .stDownloadButton > button, .stFormSubmitButton > button {{ background: {BLEU_FONCE}; border: 1px solid {BLEU_FONCE}; color: white; }}
+.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button:hover, .stDownloadButton > button:hover {{ background: {BLEU}; border-color: {BLEU}; color: white; }}
+.stButton > button[kind="secondary"] {{ background: white; border: 1px solid #DCDCDC; color: var(--ink); }}
+.stButton > button[kind="secondary"]:hover {{ border-color: {BLEU_FONCE}; color: {BLEU_FONCE}; }}
 .stButton button p, .stDownloadButton button p, .stFormSubmitButton button p {{ color: inherit !important; }}
-.cl-tablewrap {{ overflow-x: auto; border-radius: 18px; }}
-[data-testid="stChatInput"] {{ border-radius: 24px !important; }}
-/* Page d'accueil */
-.st-key-nav {{ background: #ECECEF; border-radius: 980px; padding: 6px 8px 6px 20px; margin-top: -10px; }}
-.st-key-nav [data-testid="stHorizontalBlock"] {{ gap: 8px; }}
-.st-key-nav button {{ min-height: 36px; padding: 4px 14px; }}
-.st-key-nav [data-testid="stMarkdownContainer"] p, .st-key-nav [data-testid="stMarkdownContainer"] div {{ margin-bottom: 0 !important; }}
+button[kind="tertiary"] {{ color: var(--ink) !important; font-weight: 400; }}
+button[kind="tertiary"]:hover {{ color: {BLEU} !important; }}
+div[data-testid="stExpander"] details {{ border-radius: 4px; background: white; border: 1px solid var(--line); }}
+[data-testid="stDataFrame"] {{ border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }}
 [data-testid="stHeaderActionElements"] {{ display: none !important; }}
-.st-key-nav button[kind="tertiary"] {{ color: {VERT_FONCE}; font-weight: 500; width: 100%; justify-content: flex-end; }}
-.lp-brand, .lp-link {{ position: relative; top: -8px; }}
-.lp-brand {{ display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: {VERT_FONCE}; letter-spacing: -0.02em; }}
-.lp-link {{ color: {VERT_FONCE} !important; text-decoration: none !important; font-weight: 500; font-size: .95rem; display: block; text-align: right; }}
-.lp-link:hover {{ color: {ACCENT} !important; }}
-.lp-hero {{ text-align: center; padding: 48px 10px 10px 10px; }}
-.lp-icon {{ width: 72px; height: 72px; margin: 0 auto 22px auto; border-radius: 20px; background: #E3EFE9; display: flex; align-items: center;
-    justify-content: center; box-shadow: inset 0 -6px 0 rgba(0,66,37,.08), 0 6px 18px rgba(0,66,37,.10); }}
-.lp-icon span {{ color: {VERT_FONCE}; font-size: 2rem; }}
-.lp-hero h1 {{ font-size: 4.6rem !important; line-height: 1.02; letter-spacing: -0.045em; color: {VERT_FONCE} !important; margin: 0; }}
-.lp-hero p {{ color: {GRIS_TEXTE}; font-size: 1.18rem; max-width: 640px; margin: 18px auto 10px auto; line-height: 1.5; }}
-.lp-hero p b {{ color: {VERT_FONCE}; }}
-.lp-small {{ text-align: center; color: {GRIS_TEXTE}; font-size: .82rem; margin-top: 4px; }}
-.lp-section {{ text-align: center; margin: 90px 0 26px 0; }}
-.lp-section h2 {{ color: {VERT_FONCE} !important; font-size: 2.6rem !important; margin: 4px 0 0 0; }}
-.lp-kicker {{ color: {ACCENT}; font-weight: 600; }}
-.lp-sub {{ color: {GRIS_TEXTE}; margin-top: 8px; }}
-.lp-feat, .lp-step {{ background: white; border-radius: 22px; padding: 26px 24px; height: 100%; min-height: 230px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
-.lp-feat .ic {{ width: 44px; height: 44px; border-radius: 12px; background: #E3EFE9; color: {VERT_FONCE}; display: flex; align-items: center;
-    justify-content: center; font-size: 1.3rem; margin-bottom: 14px; }}
-.lp-feat h4, .lp-step h4 {{ margin: 0 0 6px 0; font-size: 1.12rem; color: {VERT_FONCE} !important; }}
-.lp-feat p, .lp-step p {{ color: {GRIS_TEXTE}; font-size: .95rem; line-height: 1.5; margin: 0; }}
-.lp-step {{ min-height: 180px; }}
-.lp-step .n {{ font-size: 2.6rem; font-weight: 700; color: {VERT_CLAIR}; letter-spacing: -0.04em; line-height: 1; margin-bottom: 10px; }}
-.st-key-cta {{ margin-top: 90px; background: linear-gradient(135deg, {VERT_FONCE}, {ACCENT}); border-radius: 28px; padding: 50px 30px 44px 30px; }}
-.lp-cta {{ text-align: center; margin-bottom: 18px; }}
-.st-key-cta button {{ background: white !important; color: {VERT_FONCE} !important; border: none !important; }}
-.st-key-cta .st-key-cta_demo button {{ background: rgba(255,255,255,.12) !important; color: white !important; border: 1px solid rgba(255,255,255,.5) !important; }}
-.lp-cta h2 {{ color: white !important; font-size: 2.6rem !important; margin: 0; }}
-.lp-cta p {{ color: {MENTHE}; font-size: 1.1rem; margin: 10px 0 0 0; }}
-.lp-foot {{ text-align: center; color: {GRIS_TEXTE}; font-size: .8rem; margin: 60px 0 10px 0; }}
-.st-key-wl_card {{ background: white; border-radius: 22px; padding: 26px 26px 18px 26px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05); }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 4px !important; }}
+/* Logo cliquable (retour à l'accueil) */
+[class*="st-key-logo_"] button {{ background: url('app/static/cleanlead_lockup.png') no-repeat left center / contain !important;
+    border: none !important; box-shadow: none !important; width: 150px; min-height: 30px; height: 30px; padding: 0 !important; border-radius: 0 !important; }}
+[class*="st-key-logo_"] button p {{ visibility: hidden; }}
+[class*="st-key-logo_"] button:hover {{ opacity: .75; }}
+.st-key-logo_side {{ margin-bottom: 16px; }}
+.st-key-logo_side button {{ width: 170px; height: 34px; }}
+/* Barre du haut de la démo */
+.st-key-topbar {{ border-bottom: 1px solid var(--line); padding: 0 0 14px 0; margin: -10px 0 30px 0; }}
+.st-key-topbar [data-testid="stMarkdownContainer"] p, .st-key-topbar .stMarkdown {{ margin-bottom: 0 !important; }}
+.cl-crumb {{ font-size: .92rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; top: -6px; }}
+.cl-crumb span {{ color: var(--mute); }}
+.cl-user {{ font-size: .86rem; color: var(--mute); display: flex; align-items: center; justify-content: flex-end; gap: 10px; position: relative; top: -8px; }}
+.cl-avatar {{ width: 28px; height: 28px; border-radius: 50%; background: {BLEU_FONCE}; color: white; display: flex; align-items: center;
+    justify-content: center; font-size: .75rem; font-weight: 600; }}
+.cl-logo {{ width: 26px; height: 26px; border-radius: 6px; background: {BLEU_FONCE}; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; }}
+.cl-eyebrow {{ color: var(--mute); font-size: .78rem; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; margin-bottom: -6px; }}
+/* Statistiques en cellules de grille */
+.gx-stats {{ display: grid; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: white; margin: 6px 0 8px 0; position: relative; }}
+.gx-stats > div {{ padding: 22px 18px; text-align: center; border-right: 1px solid var(--line); }}
+.gx-stats > div:last-child {{ border-right: none; }}
+.gx-stats .v {{ font-family: var(--head); font-size: 2.3rem; font-weight: 500; color: var(--ink); letter-spacing: -0.03em; line-height: 1.1; }}
+.gx-stats .l {{ color: var(--mute); font-size: .88rem; margin-top: 4px; }}
+.gx-stats::before, .gx-stats::after {{ content: "+"; position: absolute; top: -12px; font-size: 15px; color: #6B6B6B; font-weight: 300; }}
+.gx-stats::before {{ left: -5px; }}
+.gx-stats::after {{ right: -5px; }}
+.cl-kpi {{ background: white; border: 1px solid var(--line); border-radius: 4px; padding: 18px 20px; height: 100%; }}
+.cl-kpi .v {{ font-family: var(--head); color: var(--ink); font-size: 2rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; }}
+.cl-kpi .l {{ color: var(--mute); font-size: .88rem; margin-top: 6px; }}
+/* Cartes plates */
+.cl-card {{ background: white; border: 1px solid var(--line); border-radius: 4px; padding: 22px 24px; }}
+.cl-card h4 {{ margin: 0 0 2px 0; }}
+.cl-card .sub {{ color: {BLEU}; margin-bottom: 12px; font-weight: 500; }}
+.cl-row {{ display: flex; padding: 8px 0; font-size: .92rem; border-bottom: 1px dashed #E4E4E4; }}
+.cl-row:last-child {{ border-bottom: none; }}
+.cl-row .k {{ color: var(--mute); width: 36%; flex-shrink: 0; }}
+.cl-row .ok {{ color: {BLEU}; font-weight: 500; }}
+.cl-tablewrap {{ overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: white; }}
+.cl-table {{ width: 100%; border-collapse: collapse; font-size: .93rem; border: none !important; background: white; }}
+.cl-table tr, .cl-table th, .cl-table td {{ border-left: none !important; border-right: none !important; border-top: none !important; }}
+.cl-table th {{ text-align: left; color: var(--mute); font-weight: 500; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+    padding: 12px 14px; border-bottom: 1px solid var(--line); background: #FCFCFC; }}
+.cl-table td {{ padding: 12px 14px; border-bottom: 1px dashed #EDEDED; white-space: nowrap; }}
+.cl-table tr:last-child td {{ border-bottom: none; }}
+.cl-table td.muted {{ color: var(--mute); }}
+.cl-bar {{ display: inline-block; height: 6px; border-radius: 1px; vertical-align: middle; margin-right: 10px; }}
+.cl-score {{ color: var(--ink); font-weight: 600; font-family: var(--head); }}
+.cl-plan {{ background: white; border: 1px solid var(--line); border-radius: 4px; padding: 22px; min-height: 330px; margin-bottom: 10px; }}
+.cl-plan.current {{ border-color: {BLEU_FONCE}; box-shadow: inset 0 2px 0 {BLEU_FONCE}; }}
+.cl-plan .name {{ font-family: var(--head); color: var(--ink); font-weight: 500; font-size: 1.15rem; }}
+.cl-plan .price {{ font-family: var(--head); color: var(--ink); font-size: 2.3rem; font-weight: 500; letter-spacing: -0.03em; margin-top: 6px; }}
+.cl-plan .price small {{ font-family: var(--font); font-size: .85rem; color: var(--mute); font-weight: 400; letter-spacing: 0; }}
+.cl-plan .target {{ color: var(--mute); font-size: .9rem; margin-bottom: 12px; }}
+.cl-plan ul, ul.gx-check {{ list-style: none; padding-left: 0 !important; margin: 0 !important; font-size: .9rem; }}
+[class*="st-key-plan_"] {{ min-height: 560px; }}
+.cl-plan li, .gx-check li {{ padding: 9px 0 9px 28px; border-bottom: 1px dashed #E4E4E4; position: relative; color: var(--ink); }}
+.cl-plan li::before, .gx-check li::before {{ content: "✓"; position: absolute; left: 0; top: 10px; width: 17px; height: 17px; border: 1px solid #9A9A9A;
+    border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; color: #555; }}
+.cl-badge {{ display: inline-block; background: #EFEFF1; color: var(--ink); border-radius: 2px; padding: 3px 8px; font-size: .7rem;
+    font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }}
+.cl-badge.gold {{ background: #F6EBCF; color: {OR}; }}
+.cl-lock {{ background: white; border: 1px solid var(--line); border-left: 3px solid {OR}; border-radius: 4px; padding: 20px 22px; }}
+.cl-note {{ color: var(--mute); font-size: .85rem; }}
+.cl-step {{ display:flex; gap:12px; align-items:flex-start; margin-bottom: 12px; }}
+.cl-step .n {{ border: 1px solid #CFCFCF; color: var(--ink); border-radius: 4px; width:28px; height:28px; display:flex;
+    align-items:center; justify-content:center; font-weight:500; flex-shrink:0; font-size: .85rem; font-family: var(--head); background: white; }}
+.cl-feed div {{ margin-bottom: 0; padding: 10px 0; font-size: .91rem; border-bottom: 1px dashed #E4E4E4; }}
+.cl-feed .t {{ color: var(--mute); font-size: .78rem; }}
+/* LeadAssistant */
+.la-head {{ text-align: center; margin: 4px 0 26px 0; }}
+.la-head .ic {{ width: 56px; height: 56px; border-radius: 8px; margin: 0 auto 14px auto; background: white; border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; }}
+.la-head .ic img {{ width: 36px; }}
+.la-head .s {{ color: var(--mute); font-size: 1rem; }}
+.la-row {{ display: flex; margin: 8px 0; }}
+.la-row.user {{ justify-content: flex-end; }}
+.la-bubble {{ max-width: 72%; padding: 11px 15px; border-radius: 6px; font-size: .97rem; line-height: 1.5; }}
+.la-row.bot .la-bubble {{ background: white; border: 1px solid var(--line); color: var(--ink); }}
+.la-row.user .la-bubble {{ background: {BLEU_FONCE}; color: white; }}
+.la-bubble.wide {{ max-width: 100%; width: 100%; }}
+.la-bubble.wide .cl-tablewrap {{ margin-top: 10px; }}
+.la-recap {{ display: grid; grid-template-columns: 140px 1fr; gap: 0; margin-top: 8px; font-size: .93rem; }}
+.la-recap span {{ padding: 6px 0; border-bottom: 1px dashed #E4E4E4; }}
+.la-recap .k {{ color: var(--mute); }}
+[data-testid="stButtonGroup"] > div {{ flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px; }}
+[data-testid="stButtonGroup"] button {{ border-radius: 4px !important; background: white; }}
+[data-testid="stChatInput"] {{ border-radius: 6px !important; }}
+/* Page d'accueil */
+.st-key-nav {{ border-bottom: 1px solid var(--line); width: calc(100% + 4.8rem) !important; margin: -0.6rem -2.4rem 0 -2.4rem; padding: 4px 2.4rem 14px 2.4rem; }}
+.st-key-nav [data-testid="stMarkdownContainer"] p, .st-key-nav [data-testid="stMarkdownContainer"] div {{ margin-bottom: 0 !important; }}
+.st-key-nav button[kind="tertiary"] {{ width: 100%; justify-content: center; }}
+.lp-link {{ color: var(--ink) !important; text-decoration: none !important; font-size: .92rem; display: block; text-align: center; position: relative; top: -8px; }}
+.lp-link:hover {{ color: {BLEU} !important; }}
+.lp-hero {{ text-align: center; padding: 70px 10px 18px 10px; }}
+.lp-hero h1 {{ font-size: 4.2rem !important; line-height: 1.04; letter-spacing: -0.035em; color: var(--ink) !important; margin: 0; font-weight: 500 !important; }}
+.lp-hero h1 .g {{ color: var(--soft); }}
+.lp-hero p {{ color: var(--mute); font-size: 1.08rem; max-width: 620px; margin: 18px auto 12px auto; line-height: 1.55; }}
+.lp-hero p b {{ color: var(--ink); font-weight: 600; }}
+.lp-tag {{ display: inline-block; border: 1px solid var(--line); background: white; border-radius: 3px; padding: 4px 10px; font-size: .8rem; color: var(--mute); }}
+.lp-tag b {{ color: {BLEU}; font-weight: 600; }}
+.lp-lattice {{ height: 120px; margin: 34px -2.4rem 0 -2.4rem; border-top: 1px solid var(--line);
+    background-image: linear-gradient(45deg, #EEEEEE 1px, transparent 1px), linear-gradient(-45deg, #EEEEEE 1px, transparent 1px);
+    background-size: 28px 28px; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); }}
+.lp-small {{ text-align: center; color: var(--mute); font-size: .8rem; margin-top: 2px; }}
+.lp-kicker {{ color: var(--mute); font-size: .82rem; text-align: center; margin-bottom: 6px; }}
+.gx-feat {{ padding: 18px 18px; border-radius: 4px; height: 100%; min-height: 150px; }}
+.gx-feat.on {{ background: white; border: 1px solid var(--line); }}
+.gx-feat h4 {{ margin: 0 0 8px 0; font-weight: 500 !important; }}
+.gx-feat:not(.on) h4 {{ color: #8A8A8A !important; }}
+.gx-feat p {{ color: var(--mute); font-size: .92rem; line-height: 1.5; margin: 0; }}
+.gx-list > div {{ padding: 15px 16px; border-bottom: 1px solid var(--line); font-size: .98rem; color: var(--ink); }}
+.gx-list > div.on {{ background: white; border: 1px solid var(--line); }}
+.gx-list > div.on p {{ color: var(--mute); font-size: .9rem; margin: 6px 0 0 0; }}
+.gx-list > div span {{ color: var(--soft); margin-right: 10px; font-family: var(--head); }}
+.gx-mock {{ background: white; border: 1px solid var(--line); border-radius: 4px; padding: 14px; }}
+.gx-mock .bar {{ display: flex; gap: 6px; margin-bottom: 12px; }}
+.gx-mock .bar span {{ width: 9px; height: 9px; border-radius: 50%; border: 1px solid #BDBDBD; }}
+/* Grille des tarifs */
+[class*="st-key-plan_"] {{ background: white; border: 1px solid var(--line); margin-left: -1px; padding: 24px 22px 18px 22px; height: 100%; gap: 0.6rem; }}
+.st-key-plan_Pro {{ background: #FFFFFF; box-shadow: inset 0 2px 0 {BLEU_FONCE}; }}
+.gx-plan-head {{ display: flex; justify-content: space-between; align-items: center; font-family: var(--head); font-size: 1.2rem; color: var(--ink); }}
+.gx-plan-desc {{ color: var(--mute); font-size: .9rem; min-height: 42px; margin-top: 6px; }}
+.gx-price {{ font-family: var(--head); font-size: 2.5rem; letter-spacing: -0.03em; color: var(--ink); border-top: 1px solid var(--line);
+    margin: 10px -22px 0 -22px; padding: 14px 22px 0 22px; }}
+.gx-price small {{ font-family: var(--font); font-size: .85rem; color: var(--mute); letter-spacing: 0; }}
+.gx-incl {{ border-top: 1px solid var(--line); margin: 8px -22px 0 -22px; padding: 16px 22px 0 22px; font-size: .95rem; color: var(--ink); }}
+.lp-cta-row {{ display: flex; justify-content: space-between; align-items: flex-end; }}
+.lp-foot {{ display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; color: var(--mute); font-size: .86rem; padding-top: 10px; }}
+.lp-foot b {{ color: var(--ink); font-family: var(--head); font-weight: 500; display: block; margin-bottom: 8px; font-size: 1rem; }}
+.lp-foot .legal {{ grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 14px; font-size: .78rem; }}
+.st-key-wl_card {{ background: white; border: 1px solid var(--line); border-radius: 4px; padding: 26px 26px 18px 26px; }}
 #MainMenu, footer {{ visibility: hidden; }}
 </style>
 """
@@ -244,20 +280,22 @@ FONCTIONS = ["Directeur général", "Responsable achats", "Directeur technique",
 STATUTS = ["Nouveau", "Contacté", "Rendez-vous", "Gagné", "Perdu"]
 
 DEMO_USER = {
-    "prenom": "Sami",
-    "nom": "Ben Salah",
+    "prenom": "Imed",
+    "nom": "",
     "fonction": "Directeur commercial",
     "societe": "Sfax Industrie Services SARL (fictive)",
-    "email": "sami.bensalah@demo.cleanlead.tn",
+    "email": "imed@demo.cleanlead.tn",
     "tel": "+216 74 000 000",
     "ville": "Sfax",
     "membre_depuis": "avril 2026",
     "equipe": [
-        ("Sami Ben Salah", "Administrateur", "Actif"),
+        ("Imed", "Administrateur", "Actif"),
         ("Yasmine Kallel", "Commerciale", "Active"),
         ("Bilel Rekik", "Commercial", "Actif"),
     ],
 }
+
+FULL_NAME = f"{DEMO_USER['prenom']} {DEMO_USER['nom']}".strip()
 
 DEFAULT_WEIGHTS = {"secteur": 30, "zone": 25, "taille": 20, "qualite": 15, "signaux": 10}
 
@@ -468,10 +506,23 @@ def eyebrow(text: str) -> None:
     st.markdown(f"<div class='cl-eyebrow'>{text}</div>", unsafe_allow_html=True)
 
 
-def kpis(items: list[tuple[str, str]]) -> None:
-    cols = st.columns(len(items))
-    for col, (v, l) in zip(cols, items):
-        col.markdown(f"<div class='cl-kpi'><div class='v'>{v}</div><div class='l'>{l}</div></div>", unsafe_allow_html=True)
+def stats(items: list[tuple[str, str]]) -> None:
+    """Chiffres clés en cellules de grille, séparées par des filets fins."""
+    cells = "".join(f"<div><div class='v'>{v}</div><div class='l'>{l}</div></div>" for v, l in items)
+    st.markdown(f"<div class='gx-stats' style='grid-template-columns:repeat({len(items)},1fr)'>{cells}</div>", unsafe_allow_html=True)
+
+
+kpis = stats
+
+
+def title(main: str, grey: str = "", cls: str = "") -> None:
+    """Titre à deux tons : première ligne foncée, seconde ligne grise."""
+    g = f"<span class='g'>{grey}</span>" if grey else ""
+    st.markdown(f"<div class='gx-title {cls}'>{main}{g}</div>", unsafe_allow_html=True)
+
+
+def rule() -> None:
+    st.markdown("<div class='gx-rule'></div>", unsafe_allow_html=True)
 
 
 def fmt(n: float) -> str:
@@ -479,7 +530,7 @@ def fmt(n: float) -> str:
 
 
 def score_color(s: int) -> str:
-    return VERT_FONCE if s >= 85 else VERT if s >= 75 else VERT_MOYEN if s >= 65 else VERT_CLAIR if s >= 50 else MENTHE
+    return BLEU_FONCE if s >= 85 else BLEU if s >= 75 else BLEU_MOYEN if s >= 65 else BLEU_CLAIR if s >= 50 else BLEU_PALE
 
 
 def campaign_df(camp: dict) -> pd.DataFrame:
@@ -585,17 +636,23 @@ def go(view: str) -> None:
     st.session_state.view = view
 
 
+def logo_button(key: str) -> None:
+    """Logo cliquable : ramène toujours à la page d'accueil."""
+    st.button("CleanLead · accueil", key=key, on_click=go, args=("landing",), help="Retour à l'accueil")
+
+
 def landing_nav(on_landing: bool = True) -> None:
-    _, mid, _ = st.columns([1, 2.4, 1])
-    with mid:
+    if True:
         with st.container(key="nav"):
-            c1, c2, c3 = st.columns([1.3, 0.7, 1.6], vertical_alignment="center")
-            c1.markdown("<div class='lp-brand'><div class='cl-logo'>C</div>CleanLead</div>", unsafe_allow_html=True)
+            c1, _, c2, c3, _, c4 = st.columns([1.5, 0.9, 0.55, 0.55, 0.9, 1.6], vertical_alignment="center")
+            with c1:
+                logo_button("logo_nav")
             if on_landing:
                 c2.markdown("<a class='lp-link' href='#tarifs'>Tarifs</a>", unsafe_allow_html=True)
             else:
                 c2.button("Tarifs", key="nav_home", type="tertiary", on_click=go, args=("landing",))
-            c3.button("Rejoindre la liste d'attente", key="nav_wait", type="primary", on_click=go, args=("waitlist",), width="stretch")
+            c3.button("Démo", key="nav_demo", type="tertiary", on_click=go, args=("demo",))
+            c4.button("Rejoindre la liste d'attente", key="nav_wait", type="primary", on_click=go, args=("waitlist",), width="stretch")
 
 
 def page_landing() -> None:
@@ -603,80 +660,123 @@ def page_landing() -> None:
     st.markdown(
         """
         <div class='lp-hero'>
-          <div class='lp-icon'><span>✦</span></div>
-          <h1>Vos prochains clients,<br>trouvés par l'IA.</h1>
+          <div class='lp-tag'><b>Nouveau</b> · LeadAssistant, l'assistant IA de la prospection B2B</div>
+          <h1 style='margin-top:22px'>Vos prochains clients,<br><span class='g'>trouvés par l'IA.</span></h1>
           <p>CleanLead est la plateforme de prospection B2B pensée pour la Tunisie. Décrivez votre client idéal à
-          <b>LeadAssistant</b>, notre assistant IA : il trouve les entreprises, vérifie leurs coordonnées, les classe par
-          score et prépare vos relances. En français, en dinars.</p>
+          <b>LeadAssistant</b> : il trouve les entreprises, vérifie leurs coordonnées, les classe par score et prépare
+          vos relances. En français, en dinars.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    _, b1, b2, _ = st.columns([1, 0.9, 1, 1])
-    with b1:
-        st.button("Voir comment ça marche", type="primary", key="hero_demo", on_click=go, args=("demo",), width="stretch")
-    with b2:
-        st.button("Rejoindre la liste d'attente →", key="hero_wait", on_click=go, args=("waitlist",), width="stretch")
-    st.markdown("<div class='lp-small'>Démo interactive gratuite · aucune inscription nécessaire</div>", unsafe_allow_html=True)
+    _, b1, b2, _ = st.columns([1.25, 0.8, 0.95, 1.25])
+    b1.button("Voir comment ça marche", type="primary", key="hero_demo", on_click=go, args=("demo",), width="stretch")
+    b2.button("Rejoindre la liste d'attente →", key="hero_wait", on_click=go, args=("waitlist",), width="stretch")
+    st.markdown("<div class='lp-small'>Démo interactive gratuite · aucune inscription nécessaire</div>"
+                "<div class='lp-lattice'></div>", unsafe_allow_html=True)
 
-    st.markdown("<div class='lp-section'><div class='lp-kicker'>Ce que fait CleanLead</div>"
-                "<h2>Le grand ménage de la prospection.</h2></div>", unsafe_allow_html=True)
-    feats = [
-        ("✦", "Un assistant IA qui vous comprend", "Dites à LeadAssistant « PME agroalimentaires du Sahel, 20 à 100 salariés » : la recherche est prête en quelques secondes."),
-        ("🔎", "Des fiches propres et vérifiées", "Entreprises sourcées, datées et dédoublonnées. Site, téléphone et e-mail vérifiés avant de vous être livrés."),
-        ("📊", "Un score que l'on comprend", "Chaque entreprise reçoit une note sur 100 selon votre profil client idéal, avec le détail du calcul."),
-        ("✉️", "Des relances qui partent seules", "Listes d'appels et séquences d'e-mails automatiques qui s'arrêtent dès que le prospect répond."),
-    ]
-    cols = st.columns(4)
-    for col, (ic, t, d) in zip(cols, feats):
-        col.markdown(f"<div class='lp-feat'><div class='ic'>{ic}</div><h4>{t}</h4><p>{d}</p></div>", unsafe_allow_html=True)
+    # --- Ce que fait CleanLead
+    c1, c2 = st.columns([1.05, 1], gap="large")
+    with c1:
+        title("Un assistant IA,", "des leads propres.")
+        st.markdown("<p class='gx-lead'>LeadAssistant pose les bonnes questions, CleanLead fait le reste : recherche, vérification, "
+                    "score et relances. Moins de recherche, plus de rendez-vous.</p>", unsafe_allow_html=True)
+        feats = [
+            ("Un assistant IA qui vous comprend", "« PME agroalimentaires du Sahel, 20 à 100 salariés » : la recherche est prête en quelques secondes."),
+            ("Des fiches vérifiées", "Entreprises sourcées, datées, dédoublonnées ; site, téléphone et e-mail vérifiés."),
+            ("Un score explicable", "Une note sur 100 selon votre client idéal, avec le détail du calcul."),
+            ("Des relances automatiques", "Listes d'appels et séquences d'e-mails qui s'arrêtent dès que le prospect répond."),
+        ]
+        st.write("")
+        r1 = st.columns(2)
+        r2 = st.columns(2)
+        for i, (col, (t, d)) in enumerate(zip(r1 + r2, feats)):
+            col.markdown(f"<div class='gx-feat{' on' if i == 0 else ''}'><h4>{t}</h4><p>{d}</p></div>", unsafe_allow_html=True)
+    with c2:
+        st.markdown("<div class='gx-mock'><div class='bar'><span></span><span></span><span></span></div>"
+                    "<img src='app/static/apercu_produit.png' style='width:100%;border:1px solid #EBEBEB;border-radius:3px'></div>",
+                    unsafe_allow_html=True)
 
-    st.markdown("<div class='lp-section'><div class='lp-kicker'>Comment ça marche</div>"
-                "<h2>Du client idéal au rendez-vous, en trois étapes.</h2></div>", unsafe_allow_html=True)
-    steps = [("1", "Décrivez", "Secteur, zone, taille, contact visé : répondez à LeadAssistant ou remplissez le formulaire."),
-             ("2", "Recevez", "L'IA trouve, enrichit et classe les entreprises qui vous ressemblent."),
-             ("3", "Vendez", "Appelez les meilleurs scores, laissez les séquences relancer les autres.")]
-    cols = st.columns(3)
-    for col, (n, t, d) in zip(cols, steps):
-        col.markdown(f"<div class='lp-step'><div class='n'>{n}</div><h4>{t}</h4><p>{d}</p></div>", unsafe_allow_html=True)
+    rule()
+    # --- Comment ça marche
+    c1, c2 = st.columns([1, 1.1], gap="large")
+    with c1:
+        title("Du client idéal", "au rendez-vous.")
+        st.markdown("<p class='gx-lead'>Trois étapes, sans fichier Excel ni copier-coller.</p>", unsafe_allow_html=True)
+    with c2:
+        st.markdown(
+            "<div class='gx-list'>"
+            "<div class='on'><span>01</span>Décrivez<p>Secteur, zone, taille, contact visé : répondez à LeadAssistant en quelques clics.</p></div>"
+            "<div><span>02</span>Recevez des fiches vérifiées et classées par score</div>"
+            "<div><span>03</span>Appelez les meilleurs, laissez les séquences relancer les autres</div>"
+            "<div><span>04</span>Suivez vos résultats dans le tableau de bord</div>"
+            "</div>", unsafe_allow_html=True)
 
-    st.markdown("<div id='tarifs' class='lp-section'><div class='lp-kicker'>Tarifs</div>"
-                "<h2>Un abonnement simple, de l'indépendant à l'agence.</h2>"
-                "<p class='lp-sub'>Prix mensuels hors taxes · essai gratuit de 14 jours · sans engagement</p></div>",
+    rule()
+    st.markdown("<h3 style='text-align:center;font-size:2rem !important;margin-bottom:22px'>Pensé pour les PME <span style='color:#A1A1AA'>tunisiennes</span></h3>",
                 unsafe_allow_html=True)
-    cols = st.columns(4)
+    stats([("24 700", "entreprises B2B visées"), ("75 %", "du travail de recherche automatisé"),
+           ("14 jours", "d'essai gratuit"), ("49 DT", "pour démarrer, par mois")])
+
+    rule()
+    # --- Tarifs
+    st.markdown("<div id='tarifs'></div>", unsafe_allow_html=True)
+    c1, c2 = st.columns([1.4, 1])
+    with c1:
+        title("Des tarifs simples", "et transparents.")
+    with c2:
+        st.markdown("<p class='gx-lead' style='margin-top:14px'>Choisissez l'offre qui suit votre équipe, de l'indépendant à l'agence. "
+                    "Prix mensuels hors taxes, essai gratuit de 14 jours, sans engagement.</p>", unsafe_allow_html=True)
+    cols = st.columns(4, gap=None)
     for col, (name, p) in zip(cols, PLANS.items()):
-        feats_html = "".join(f"<li>{f}</li>" for f in p["features"])
-        star = " current" if name == "Pro" else ""
-        tag = "<span class='cl-badge'>Le plus choisi</span>" if name == "Pro" else ""
-        col.markdown(f"<div class='cl-plan{star}'><div class='name' style='display:flex;justify-content:space-between'>{name}{tag}</div><div class='price'>{p['prix']} DT <small>/mois HT</small></div>"
-                     f"<div class='target'>{p['cible']}</div><ul>{feats_html}</ul></div>", unsafe_allow_html=True)
-    st.markdown(f"<div class='lp-small'>Packs de {PACK_CREDITS} crédits supplémentaires à {PACK_PRIX} DT HT.</div>", unsafe_allow_html=True)
-
-    _, ctac, _ = st.columns([0.15, 1, 0.15])
-    with ctac:
-        with st.container(key="cta"):
-            st.markdown("<div class='lp-cta'><h2>Soyez parmi les premiers.</h2>"
-                        "<p>Les inscrits à la liste d'attente reçoivent un accès anticipé et un mois offert au lancement.</p></div>",
-                        unsafe_allow_html=True)
-            _, b1, b2, _ = st.columns([0.7, 1, 0.8, 0.7])
-            b1.button("Rejoindre la liste d'attente", key="cta_wait", on_click=go, args=("waitlist",), width="stretch")
-            b2.button("Voir la démo", key="cta_demo", on_click=go, args=("demo",), width="stretch")
-    st.markdown("<div class='lp-foot'>© 2026 CleanLead SARL (en constitution) · Tunis · Données traitées conformément à la loi 2004-63 (INPDP)</div>",
+        with col:
+            with st.container(key=f"plan_{name}"):
+                tag = "<span class='cl-badge'>Le plus choisi</span>" if name == "Pro" else ""
+                st.markdown(f"<div class='gx-plan-head'>{name}{tag}</div><div class='gx-plan-desc'>{p['cible']}</div>"
+                            f"<div class='gx-price'>{p['prix']} DT <small>/ mois HT</small></div>", unsafe_allow_html=True)
+                st.button("Rejoindre la liste d'attente →", key=f"lp_plan_{name}", type="primary" if name == "Pro" else "secondary",
+                          on_click=go, args=("waitlist",), width="stretch")
+                feats_html = "".join(f"<li>{f}</li>" for f in p["features"])
+                st.markdown(f"<div class='gx-incl'>Inclus :</div><ul class='gx-check'>{feats_html}</ul>", unsafe_allow_html=True)
+    st.markdown(f"<div class='lp-small' style='margin-top:12px'>Packs de {PACK_CREDITS} crédits supplémentaires à {PACK_PRIX} DT HT.</div>",
                 unsafe_allow_html=True)
+
+    rule()
+    # --- Appel à l'action
+    c1, c2 = st.columns([1.3, 1], vertical_alignment="bottom")
+    with c1:
+        title("Prêt à prospecter", "autrement ?")
+        st.markdown("<p class='gx-lead'>Les inscrits à la liste d'attente reçoivent un accès anticipé et un mois offert au lancement.</p>",
+                    unsafe_allow_html=True)
+        b1, b2, _ = st.columns([1.25, 0.8, 0.6])
+        b1.button("Rejoindre la liste d'attente", type="primary", key="cta_wait", on_click=go, args=("waitlist",), width="stretch")
+        b2.button("Voir la démo", key="cta_demo", on_click=go, args=("demo",), width="stretch")
+    with c2:
+        st.markdown("<div style='text-align:right'><img src='app/static/cleanlead_mark.png' style='width:150px;opacity:.12'></div>",
+                    unsafe_allow_html=True)
+    rule()
+    st.markdown(
+        "<div class='lp-foot'><div><img src='app/static/cleanlead_lockup.png' style='height:26px'><p style='color:#6B6B70;max-width:320px;margin-top:10px'>"
+        "La prospection B2B assistée par l'IA, pensée pour la Tunisie.</p></div>"
+        "<div><b>Produit</b>LeadAssistant<br>Tarifs<br>Démo</div>"
+        "<div><b>Société</b>CleanLead SARL (en constitution)<br>Tunis</div>"
+        "<div class='legal'>© 2026 CleanLead · Données traitées conformément à la loi 2004-63 (INPDP)</div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def page_waitlist() -> None:
     landing_nav(on_landing=False)
+    st.button("← Retour à l'accueil", key="wl_back", type="tertiary", on_click=go, args=("landing",))
     if not st.session_state.get("wl_done"):
-        st.markdown("<div class='lp-hero' style='padding:40px 0 18px 0'><h1 style='font-size:3.4rem !important'>Rejoignez la liste d'attente.</h1>"
+        st.markdown("<div class='lp-hero' style='padding:30px 0 22px 0'><h1 style='font-size:3.4rem !important'>Rejoignez la liste <span class='g'>d'attente.</span></h1>"
                     "<p>Accès anticipé, un mois offert au lancement, et une démonstration personnalisée pour votre équipe.</p></div>",
                     unsafe_allow_html=True)
     _, mid, _ = st.columns([1, 1.3, 1])
     with mid:
         if st.session_state.get("wl_done"):
             st.markdown(
-                f"<div class='lp-hero' style='padding-top:40px'><div class='lp-icon'><span>✓</span></div>"
+                f"<div class='lp-hero' style='padding-top:40px'><div class='lp-tag'><b>✓</b> Inscription confirmée</div>"
                 f"<h1 style='font-size:3rem !important'>Merci {_html.escape(st.session_state.wl_done)} !</h1>"
                 "<p>Votre inscription est enregistrée. Nous vous écrirons dès l'ouverture de l'accès anticipé.</p></div>",
                 unsafe_allow_html=True,
@@ -742,14 +842,12 @@ if st.session_state.view == "waitlist":
 # ---------------------------------------------------------------------------
 # Barre latérale
 # ---------------------------------------------------------------------------
+PAGE_ICONS = {"LeadAssistant": "💬", "Tableau de bord": "🏠", "Campagnes": "🎯", "Prospects": "🏢", "Scoring": "📊",
+              "Séquences": "✉️", "Appels": "📞", "Rapports": "📈", "Abonnement & crédits": "💳", "Profil": "👤"}
 PAGES = ["LeadAssistant", "Tableau de bord", "Campagnes", "Prospects", "Scoring", "Séquences", "Appels", "Rapports", "Abonnement & crédits", "Profil"]
 with st.sidebar:
-    st.markdown(
-        f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:18px'><div class='cl-logo'>C</div>"
-        f"<div style='font-size:1.25rem;font-weight:700;letter-spacing:-0.02em'>CleanLead</div></div>",
-        unsafe_allow_html=True,
-    )
-    page = st.radio("Navigation", PAGES, key="page", label_visibility="collapsed")
+    logo_button("logo_side")
+    page = st.radio("Navigation", PAGES, key="page", label_visibility="collapsed", format_func=lambda p: f"{PAGE_ICONS[p]}  {p}")
     st.divider()
     plan = PLANS[st.session_state.plan]
     st.markdown(f"<div style='font-size:.85rem;color:{GRIS_TEXTE}'>Crédits</div>"
@@ -768,13 +866,19 @@ with st.sidebar:
         st.rerun()
 
 camp = st.session_state.campaigns[st.session_state.active_campaign]
-initiales = DEMO_USER["prenom"][0] + DEMO_USER["nom"].split()[-1][0]
-st.markdown(
-    f"<div class='cl-topbar'><div class='cl-logo'>C</div><div class='url'>{page}"
-    + (f" <span class='crumb'>· {camp['nom']}</span>" if page in ("Tableau de bord", "Prospects") else "")
-    + f"</div><div class='user'>{DEMO_USER['prenom']} {DEMO_USER['nom']} · {st.session_state.plan}<div class='cl-avatar'>{initiales}</div></div></div>",
-    unsafe_allow_html=True,
-)
+initiales = "".join(w[0] for w in FULL_NAME.split()[:2]).upper()
+with st.container(key="topbar"):
+    t1, t2, t3, t4 = st.columns([0.9, 3.1, 1.2, 1.0], vertical_alignment="center")
+    with t1:
+        logo_button("logo_top")
+    t2.markdown(
+        f"<div class='cl-crumb'><span>Démo</span> › <b>{PAGE_ICONS[page]} {page}</b>"
+        + (f" <span>· {camp['nom']}</span>" if page in ("Tableau de bord", "Prospects") else "") + "</div>",
+        unsafe_allow_html=True,
+    )
+    t3.button("Liste d'attente", key="top_wait", type="tertiary", on_click=go, args=("waitlist",))
+    t4.markdown(f"<div class='cl-user'>{FULL_NAME} · {st.session_state.plan}<div class='cl-avatar'>{initiales}</div></div>",
+                unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -955,7 +1059,8 @@ def page_assistant() -> None:
     if "la_step" not in st.session_state:
         la_reset()
     st.markdown(
-        "<div class='la-head'><div class='ic'>💬</div><h2>LeadAssistant</h2>"
+        "<div class='la-head'><div class='ic'><img src='app/static/cleanlead_mark.png'></div>"
+        "<div class='gx-title center small'>LeadAssistant<span class='g'>votre assistant de prospection</span></div>"
         "<div class='s'>Décrivez vos clients idéaux, je m'occupe de la recherche.</div></div>",
         unsafe_allow_html=True,
     )
@@ -1031,7 +1136,7 @@ def page_assistant() -> None:
 # ---------------------------------------------------------------------------
 def page_dashboard() -> None:
     eyebrow("Tableau de bord")
-    st.markdown(f"## Bonjour {DEMO_USER['prenom']}, voici votre prospection")
+    title(f"Bonjour {DEMO_USER['prenom']},", "voici votre prospection.")
     camp = st.session_state.campaigns[st.session_state.active_campaign]
     df = campaign_df(camp)
     kpis([
@@ -1060,7 +1165,7 @@ def page_dashboard() -> None:
         ch = alt.Chart(counts).mark_bar(cornerRadiusEnd=3).encode(
             y=alt.Y("Statut:N", sort=STATUTS, title=None),
             x=alt.X("Entreprises:Q", title=None),
-            color=alt.Color("Statut:N", scale=alt.Scale(domain=STATUTS, range=[VERT_CLAIR, VERT_MOYEN, VERT, VERT_FONCE, "#C9CDD3"]), legend=None),
+            color=alt.Color("Statut:N", scale=alt.Scale(domain=STATUTS, range=[BLEU_CLAIR, BLEU_MOYEN, BLEU, BLEU_FONCE, "#C9CDD3"]), legend=None),
             tooltip=["Statut", "Entreprises"],
         ).properties(height=220)
         st.altair_chart(theme_chart(ch), width="stretch")
@@ -1072,7 +1177,7 @@ def page_dashboard() -> None:
 
 def page_campaigns() -> None:
     eyebrow("Découverte")
-    st.markdown("## Campagnes de prospection")
+    title("Campagnes", "de prospection.")
     rows = []
     for camp in st.session_state.campaigns:
         df = campaign_df(camp)
@@ -1244,7 +1349,7 @@ def page_prospects() -> None:
 
 def page_scoring() -> None:
     eyebrow("Scoring")
-    st.markdown("## Un score de pertinence explicable")
+    title("Un score de pertinence", "que l'on comprend.")
     st.write("Chaque entreprise reçoit une note sur 100 selon votre profil client idéal. Ajustez le poids de chaque critère : les classements se mettent à jour immédiatement dans toute l'application.")
     w = st.session_state.weights
     c1, c2 = st.columns([1, 1.3])
@@ -1267,7 +1372,7 @@ def page_scoring() -> None:
         ).properties(height=240)
         st.altair_chart(theme_chart(ch), width="stretch")
         df = campaign_df(st.session_state.campaigns[st.session_state.active_campaign])
-        hist = alt.Chart(df).mark_bar(color=VERT, cornerRadiusEnd=2).encode(
+        hist = alt.Chart(df).mark_bar(color=BLEU, cornerRadiusEnd=2).encode(
             x=alt.X("Score:Q", bin=alt.Bin(step=10), title="Score"), y=alt.Y("count():Q", title="Entreprises"),
         ).properties(height=180, title="Répartition des scores · campagne active")
         st.altair_chart(theme_chart(hist), width="stretch")
@@ -1277,7 +1382,7 @@ def page_scoring() -> None:
 
 def page_sequences() -> None:
     eyebrow("Relances automatiques")
-    st.markdown("## Séquences")
+    title("Séquences", "de relance automatiques.")
     if not has("sequences"):
         lock("sequences", "Les séquences de relance")
         return
@@ -1287,7 +1392,7 @@ def page_sequences() -> None:
           (f"{100 * tot['ouverts'] / max(tot['envoyes'], 1):.0f} %", "taux d'ouverture"),
           (f"{100 * tot['reponses'] / max(tot['envoyes'], 1):.0f} %", "taux de réponse"), (fmt(tot["rdv"]), "rendez-vous")])
     st.write("")
-    i = st.radio("Séquence", range(len(seqs)), format_func=lambda j: ("🟢 " if seqs[j]["active"] else "⏸️ ") + seqs[j]["nom"], horizontal=True)
+    i = st.radio("Séquence", range(len(seqs)), format_func=lambda j: ("🔵 " if seqs[j]["active"] else "⏸️ ") + seqs[j]["nom"], horizontal=True)
     s = seqs[i]
     c1, c2 = st.columns([1, 1.2])
     with c1:
@@ -1319,7 +1424,7 @@ def page_sequences() -> None:
         step = st.selectbox("Étape", range(len(s["etapes"])), format_func=lambda j: f"{s['etapes'][j][0]} · {s['etapes'][j][2]}")
         r = pool[pool["Entreprise"] == pick].iloc[0]
         txt = s["etapes"][step][3].format(
-            contact=r["Contact"].split()[0], entreprise=r["Entreprise"], expediteur=f"{DEMO_USER['prenom']} {DEMO_USER['nom']}",
+            contact=r["Contact"].split()[0], entreprise=r["Entreprise"], expediteur=FULL_NAME,
             societe=DEMO_USER["societe"].replace(" (fictive)", ""), benefice="réduire leurs coûts de maintenance industrielle",
         )
         with st.container(border=True):
@@ -1333,7 +1438,7 @@ def page_sequences() -> None:
                              "Nombre": [s["envoyes"], s["ouverts"], s["reponses"], s["rdv"]]})
         ch = alt.Chart(perf).mark_bar(cornerRadiusEnd=3).encode(
             x=alt.X("Nombre:Q", title=None), y=alt.Y("Étape:N", sort=None, title=None),
-            color=alt.Color("Étape:N", scale=alt.Scale(range=[VERT_CLAIR, VERT_MOYEN, VERT, VERT_FONCE]), legend=None),
+            color=alt.Color("Étape:N", scale=alt.Scale(range=[BLEU_CLAIR, BLEU_MOYEN, BLEU, BLEU_FONCE]), legend=None),
         ).properties(height=160)
         st.altair_chart(theme_chart(ch), width="stretch")
     with st.expander("➕ Créer une séquence"):
@@ -1352,7 +1457,7 @@ def page_sequences() -> None:
 
 def page_calls() -> None:
     eyebrow("Appels")
-    st.markdown("## Liste d'appels du jour")
+    title("Liste d'appels", "du jour.")
     if not has("appels"):
         lock("appels", "La liste d'appels et le suivi")
         return
@@ -1387,7 +1492,7 @@ def page_calls() -> None:
 
 def page_reports() -> None:
     eyebrow("Reporting")
-    st.markdown("## Rapports d'équipe")
+    title("Rapports", "d'équipe.")
     if not has("rapports"):
         lock("rapports", "Le reporting d'équipe")
         return
@@ -1395,14 +1500,14 @@ def page_reports() -> None:
     weeks = [(date.today() - timedelta(weeks=k)).strftime("S%V") for k in range(11, -1, -1)]
     act = pd.DataFrame([{"Semaine": wk, "Commercial": who, "Activité": typ, "Nombre": rng.randint(lo, hi) + k // 2}
                         for k, wk in enumerate(weeks)
-                        for who in ["Sami", "Yasmine", "Bilel"]
+                        for who in ["Imed", "Yasmine", "Bilel"]
                         for typ, lo, hi in [("Appels", 8, 22), ("E-mails", 15, 40)]])
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("#### Leads enrichis par semaine")
         leads = pd.DataFrame({"Semaine": weeks, "Leads": [rng.randint(20, 45) + 6 * k for k in range(12)]})
-        ch = alt.Chart(leads).mark_area(line={"color": VERT_FONCE}, color=alt.Gradient(
-            gradient="linear", stops=[alt.GradientStop(color=MENTHE, offset=0), alt.GradientStop(color=VERT_MOYEN, offset=1)], x1=1, x2=1, y1=1, y2=0)
+        ch = alt.Chart(leads).mark_area(line={"color": BLEU_FONCE}, color=alt.Gradient(
+            gradient="linear", stops=[alt.GradientStop(color=BLEU_PALE, offset=0), alt.GradientStop(color=BLEU_MOYEN, offset=1)], x1=1, x2=1, y1=1, y2=0)
         ).encode(x=alt.X("Semaine:N", sort=None, title=None), y=alt.Y("Leads:Q", title=None), tooltip=["Semaine", "Leads"]).properties(height=240)
         st.altair_chart(theme_chart(ch), width="stretch")
     with c2:
@@ -1410,7 +1515,7 @@ def page_reports() -> None:
         agg = act.groupby(["Commercial", "Activité"], as_index=False)["Nombre"].sum()
         ch = alt.Chart(agg).mark_bar(cornerRadiusEnd=2).encode(
             x=alt.X("Nombre:Q", title=None), y=alt.Y("Commercial:N", title=None),
-            color=alt.Color("Activité:N", scale=alt.Scale(range=[VERT_FONCE, VERT_CLAIR]), legend=alt.Legend(orient="bottom")),
+            color=alt.Color("Activité:N", scale=alt.Scale(range=[BLEU_FONCE, BLEU_CLAIR]), legend=alt.Legend(orient="bottom")),
             tooltip=["Commercial", "Activité", "Nombre"],
         ).properties(height=240)
         st.altair_chart(theme_chart(ch), width="stretch")
@@ -1419,7 +1524,7 @@ def page_reports() -> None:
     with c3:
         st.markdown("#### Score moyen par secteur")
         sec = adf.groupby("Secteur", as_index=False)["Score"].mean().sort_values("Score", ascending=False)
-        ch = alt.Chart(sec).mark_bar(color=VERT, cornerRadiusEnd=2).encode(
+        ch = alt.Chart(sec).mark_bar(color=BLEU, cornerRadiusEnd=2).encode(
             x=alt.X("Score:Q", title=None, scale=alt.Scale(domain=[0, 100])), y=alt.Y("Secteur:N", sort="-x", title=None),
             tooltip=["Secteur", alt.Tooltip("Score:Q", format=".0f")]).properties(height=260)
         st.altair_chart(theme_chart(ch), width="stretch")
@@ -1438,7 +1543,7 @@ def page_reports() -> None:
 
 def page_billing() -> None:
     eyebrow("Abonnement & crédits")
-    st.markdown("## Un abonnement mensuel, de l'indépendant à l'agence")
+    title("Un abonnement simple,", "de l'indépendant à l'agence.")
     plan = PLANS[st.session_state.plan]
     kpis([(st.session_state.plan, "offre actuelle"), (f"{plan['prix']} DT", "par mois, HT"),
           (fmt(st.session_state.credits), f"crédits restants sur {fmt(plan['credits'])} inclus"), ("01/01/2027", "prochain renouvellement")])
@@ -1486,14 +1591,14 @@ def page_billing() -> None:
         st.markdown("#### Consommation de crédits (30 jours)")
         rng = random.Random(5)
         use = pd.DataFrame({"Jour": pd.date_range(end=pd.Timestamp(date.today()), periods=30), "Crédits": [rng.randint(0, 35) for _ in range(30)]})
-        ch = alt.Chart(use).mark_bar(color=VERT_MOYEN, cornerRadiusEnd=2).encode(
+        ch = alt.Chart(use).mark_bar(color=BLEU_MOYEN, cornerRadiusEnd=2).encode(
             x=alt.X("Jour:T", title=None, axis=alt.Axis(format="%d/%m")), y=alt.Y("Crédits:Q", title=None), tooltip=["Jour:T", "Crédits"]).properties(height=180)
         st.altair_chart(theme_chart(ch), width="stretch")
 
 
 def page_profile() -> None:
     eyebrow("Profil")
-    st.markdown(f"## {DEMO_USER['prenom']} {DEMO_USER['nom']}")
+    title(FULL_NAME, "profil et préférences.")
     c1, c2 = st.columns([1, 1])
     with c1:
         st.markdown("#### Compte")
@@ -1531,5 +1636,15 @@ def page_profile() -> None:
     "Abonnement & crédits": page_billing,
     "Profil": page_profile,
 }[page]()
+
+# Navigation précédente / suivante en bas de chaque écran
+_i = PAGES.index(page)
+st.write("")
+st.divider()
+n1, _, n2 = st.columns([1, 2, 1])
+if _i > 0:
+    n1.button(f"← {PAGES[_i - 1]}", key="nav_prev", on_click=goto, args=(PAGES[_i - 1],), width="stretch")
+if _i < len(PAGES) - 1:
+    n2.button(f"{PAGES[_i + 1]} →", key="nav_next", type="primary", on_click=goto, args=(PAGES[_i + 1],), width="stretch")
 
 st.markdown("<div class='cl-note' style='margin-top:40px;text-align:center'>CleanLead · démo de présentation · toutes les entreprises et données sont fictives · aucun service externe appelé</div>", unsafe_allow_html=True)

@@ -45,7 +45,7 @@ Le même webhook fonctionne avec tout service qui accepte un POST JSON (Make, Za
 
 | Écran | Fonctionnalité |
 |---|---|
-| Accueil | Page d'entrée, profil de démonstration : Sami Ben Salah, directeur commercial, offre Pro, 820 crédits |
+| Accueil | Page d'entrée, profil de démonstration : Imed, directeur commercial, offre Pro, 820 crédits |
 | **LeadAssistant** (page principale) | Assistant conversationnel scripté : 5 questions (secteurs, zone, taille, contact visé, volume), réponses par boutons ou en texte libre (« Sfax et le Sahel », « entre 20 et 100 salariés »…), récapitulatif, puis lancement de la recherche et premiers résultats |
 | Tableau de bord | Entreprises trouvées, enrichies, doublons retirés, meilleurs scores, activité, pipeline |
 | Campagnes | Profil client idéal (secteur, zone, taille) → recherche, dédoublonnage, enrichissement, scoring simulés |
@@ -63,6 +63,13 @@ pour éviter toute dépendance réseau et toute question de conformité (INPDP /
 
 Changer d'offre débloque ou verrouille les fonctions (enrichissement et appels dès Growth, séquences et rapports dès Pro,
 espaces multi-clients en Agency). Le bouton « Réinitialiser la démo » remet le profil à zéro.
+
+## Navigation
+
+- Le logo CleanLead (menu de l'accueil, barre du haut et barre latérale de la démo) ramène toujours à la page d'accueil.
+- Dans la démo : fil d'Ariane en haut, menu avec icônes, et boutons « ← écran précédent / écran suivant → » en bas de chaque écran
+  pour une présentation guidée.
+- Le logo est dans `static/` (`cleanlead_logo.png`, `cleanlead_mark.png`, `cleanlead_lockup.png`), en bleu.
 
 ## Lancer en local
 
@@ -86,6 +93,8 @@ streamlit run app.py
 
 ## Style
 
-Interface inspirée d'Apple : fond gris clair `#F5F5F7`, cartes blanches arrondies avec ombres légères, boutons en pilule,
-barre latérale translucide, bulles de conversation façon messagerie. Police système Apple (SF Pro) sur Mac et iPhone,
-Inter ailleurs (licence SIL OFL, fichier joint dans `static/`). Couleur d'accent : les verts CleanLead (`#004225`, `#0A7B4F`).
+Interface minimaliste : fond presque blanc `#FAFAFA`, page encadrée de filets verticaux fins, séparateurs de section avec
+repères « + » aux coins, titres à deux tons (première ligne foncée, seconde ligne grise), cartes plates à bordure fine,
+chiffres clés en cellules de grille, petits boutons rectangulaires bleu marine. Titres en Space Grotesk, texte en Inter
+(licences SIL OFL, fichiers joints dans `static/`). Couleur d'accent : le bleu CleanLead (`#0B2545`, `#1E4E8C`).
+
